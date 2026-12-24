@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>OCEAN Squad Architect</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Background studio artwork layer -->
+    <div class="studio-backdrop" aria-hidden="true"></div>
+
+    <!-- Top persistent HUD bar -->
+    <header id="top-hud" class="top-hud hidden" aria-label="Game status">
+      <div class="hud-left">
+        <div class="brand-chip">
+          <span class="brand-dot"></span>
+          <span class="brand-title">OCEAN SQUAD</span>
+        </div>
+        <div class="project-tabs" id="project-tabs" role="tablist" aria-label="Projects"></div>
+      </div>
+      <div class="hud-right">
+        <div class="stat-pill" title="Total Architect Score">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <button id="btn-guide" class="icon-btn" type="button" title="Big Five OCEAN Guide">
+          ? Guide
+        </button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">
+          🔊 Sound
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Coach Banner (in-flow so it never overlaps slots or buttons) -->
+    <div id="tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">
+      <div class="tutorial-badge">TUTORIAL</div>
+      <div class="tutorial-content">
+        <h4 id="tutorial-title" class="tutorial-title"></h4>
+        <p id="tutorial-body" class="tutorial-body"></p>
+        <div id="tutorial-hint" class="tutorial-hint"></div>
+      </div>
+      <div class="tutorial-actions">
+        <button id="btn-tutorial-skip" class="btn-ghost btn-sm" type="button">Skip</button>
+        <button id="btn-tutorial-next" class="btn-primary btn-sm" type="button">Next →</button>
+      </div>
+    </div>
+
+    <!-- Main interactive workspace -->
+    <main id="workspace" class="workspace title-mode">
+      <!-- Left / Center Stage: Project Brief + Pentagon Radar + Squad Slots (or Milestone Runner) -->
+      <section class="stage-column">
+        <!-- Project brief banner -->
+        <div id="project-brief" class="project-brief hidden">
+          <div class="brief-head">
+            <div>
+              <span id="brief-category" class="brief-category">STEM Lab</span>
+              <h2 id="brief-title" class="brief-title">School Science Fair</h2>
+            </div>
+            <div id="synergy-badge" class="synergy-badge">0 / 5 Targets</div>
+          </div>
+          <p id="brief-desc" class="brief-desc"></p>
+        </div>
+
+        <!-- Live Pentagon Radar Canvas Container -->
+        <div class="radar-stage" id="radar-stage">
+          <canvas id="radar-canvas" aria-label="OCEAN Five-Axis Personality Radar Chart"></canvas>
+
+          <!-- Floating Trait Tooltip -->
+          <div id="trait-tooltip" class="trait-tooltip hidden" role="dialog" aria-live="polite">
+            <div class="tooltip-head">
+              <span id="tooltip-letter" class="tooltip-letter">O</span>
+              <strong id="tooltip-name">Openness</strong>
+              <button id="tooltip-close" class="tooltip-close" type="button" aria-label="Close trait explanation">✕</button>
+            </div>
+            <p id="tooltip-def" class="tooltip-def"></p>
+            <div class="tooltip-examples">
+              <div><span class="ex-high">High:</span> <span id="tooltip-high"></span></div>
+              <div><span class="ex-low">Low:</span> <span id="tooltip-low"></span></div>
+            </div>
+            <p id="tooltip-tip" class="tooltip-tip"></p>
+          </div>
+        </div>
+
+        <!-- Squad Slots Bar (Visible in Build mode) -->
+        <div id="slots-bar" class="slots-bar hidden">
+          <div class="slots-header">
+            <span class="slots-title">Active Squad Slots</span>
+            <span id="synergy-note" class="synergy-note">Drag or tap teammates to balance all 5 OCEAN traits.</span>
+          </div>
+          <div id="slots-grid" class="slots-grid"></div>
+          <div class="launch-row">
+            <button id="btn-clear-squad" class="btn-secondary" type="button">Clear</button>
+            <button id="btn-launch" class="btn-primary" type="button" disabled>
+              Launch Project →
+            </button>
+          </div>
+        </div>
+
+        <!-- Milestone Execution Panel (Visible in Running mode) -->
+        <div id="runner-panel" class="runner-panel hidden">
+          <div class="runner-metrics">
+            <div class="metric-box">
+              <div class="metric-head">
+                <span>Project Quality</span>
+                <strong id="metric-quality">50%</strong>
+              </div>
+              <div class="meter-track"><div id="bar-quality" class="meter-fill quality-fill"></div></div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-head">
+                <span>Team Morale</span>
+                <strong id="metric-morale">80%</strong>
+              </div>
+              <div class="meter-track"><div id="bar-morale" class="meter-fill morale-fill"></div></div>
+            </div>
+          </div>
+
+          <div id="milestone-track" class="milestone-track"></div>
+
+          <div class="runner-status-row">
+            <div id="runner-log" class="runner-log">Squad is kicking off the first milestone...</div>
+            <button id="btn-checkin" class="btn-accent hidden" type="button">
+              ⚡ Team Check-In
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Candidate Roster (Visible in Build mode) -->
+      <aside id="roster-panel" class="roster-panel hidden" aria-label="Candidate Roster">
+        <div class="roster-header">
+          <div>
+            <h3 class="roster-title">Student Teammates</h3>
+            <p class="roster-sub" id="roster-hint">Drag onto a slot or tap to assign</p>
+          </div>
+          <span id="roster-count" class="roster-count">5 Available</span>
+        </div>
+        <div id="candidate-list" class="candidate-list"></div>
+      </aside>
+    </main>
+
+    <!-- Title Screen Overlay (over live animated radar) -->
+    <div id="title-overlay" class="overlay-screen">
+      <div class="title-card">
+        <div class="title-eyebrow">BIG FIVE PSYCHOLOGY · TEAMWORK SIMULATOR</div>
+        <h1 class="title-heading">OCEAN SQUAD ARCHITECT</h1>
+        <p class="title-subtitle">
+          Move past rigid personality boxes! Read scientific 5-axis <strong>OCEAN</strong> radar profiles,
+          build complementary student squads, and coach teams through real-world projects.
+        </p>
+        <div class="ocean-pills">
+          <span class="pill pill-o">O · Openness</span>
+          <span class="pill pill-c">C · Conscientiousness</span>
+          <span class="pill pill-e">E · Extraversion</span>
+          <span class="pill pill-a">A · Agreeableness</span>
+          <span class="pill pill-s">N/S · Emotional Stability</span>
+        </div>
+        <div class="title-cta-row">
+          <button id="btn-start" class="btn-primary btn-lg" type="button">
+            Start Mission
+          </button>
+          <button id="btn-title-mute" class="btn-secondary" type="button">
+            🔊 Audio On
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Concept Explainer Modal -->
+    <div id="explainer-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card explainer-card">
+        <span id="explainer-badge" class="modal-badge">Psychology Insight</span>
+        <h2 id="explainer-title" class="modal-title"></h2>
+        <p id="explainer-body" class="modal-body"></p>
+        <div id="explainer-real" class="real-world-box"></div>
+        <div class="modal-actions">
+          <button id="btn-explainer-ok" class="btn-primary" type="button">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Guided Mediation Modal -->
+    <div id="mediation-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card mediation-card">
+        <div class="mediation-top">
+          <span class="modal-badge badge-warn">Team Friction Event</span>
+          <span id="med-category" class="med-category"></span>
+        </div>
+        <h2 id="med-title" class="modal-title"></h2>
+        <div class="med-pair" id="med-pair"></div>
+        <p id="med-story" class="modal-body"></p>
+        <div id="med-choices" class="med-choices"></div>
+        <div id="med-feedback" class="med-feedback hidden">
+          <div id="med-feedback-head" class="med-feedback-head"></div>
+          <p id="med-feedback-text" class="med-feedback-text"></p>
+          <button id="btn-med-continue" class="btn-primary" type="button">Resume Project →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Project Debrief Modal -->
+    <div id="debrief-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card debrief-card">
+        <span class="modal-badge badge-success">Project Complete</span>
+        <h2 id="debrief-title" class="modal-title">School Science Fair Complete!</h2>
+        <div id="debrief-stars" class="debrief-stars" aria-label="Star rating"></div>
+        <div class="debrief-stats">
+          <div class="debrief-stat">
+            <span>Quality</span>
+            <strong id="debrief-quality">92%</strong>
+          </div>
+          <div class="debrief-stat">
+            <span>Morale</span>
+            <strong id="debrief-morale">88%</strong>
+          </div>
+          <div class="debrief-stat">
+            <span>Score Earned</span>
+            <strong id="debrief-points">+450</strong>
+          </div>
+        </div>
+        <div id="debrief-unlock" class="unlock-banner hidden"></div>
+        <div id="debrief-takeaway" class="real-world-box"></div>
+        <div class="modal-actions">
+          <button id="btn-debrief-replay" class="btn-secondary" type="button">Replay Project</button>
+          <button id="btn-debrief-next" class="btn-primary" type="button">Next Project →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OCEAN Quick Reference Guide Modal -->
+    <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card guide-card">
+        <div class="tooltip-head">
+          <h2 class="modal-title">Big Five (OCEAN) Quick Guide</h2>
+          <button id="btn-guide-close" class="tooltip-close" type="button" aria-label="Close guide">✕</button>
+        </div>
+        <p class="modal-body">
+          Psychologists use the Big Five spectrum instead of fixed "types." Everyone sits somewhere along each axis—and complementary teams win together!
+        </p>
+        <div id="guide-list" class="guide-list"></div>
+        <div class="modal-actions">
+          <button id="btn-guide-ok" class="btn-primary" type="button">Back to Studio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Drag Ghost -->
+    <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
