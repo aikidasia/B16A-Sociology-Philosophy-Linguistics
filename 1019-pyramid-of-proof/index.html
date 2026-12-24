@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="pillowfort:mobile-ready" content="any">
+    <title>Pyramid of Proof — Epistemology Puzzle</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <canvas id="pyramid-canvas" aria-label="Knowledge Pyramid workspace"></canvas>
+
+    <div id="ui-root">
+      <!-- TITLE SCREEN -->
+      <section id="title-screen" class="screen-overlay" aria-label="Title screen">
+        <div class="title-card">
+          <div class="title-badge">EPISTEMOLOGY ARCHITECT</div>
+          <h1 class="game-title">Pyramid of Proof</h1>
+          <p class="game-subtitle">
+            Test what we can truly know — sort evidence and logical proof to withstand Descartes's Demon.
+          </p>
+          <div id="best-score-pill" class="best-score-pill hidden"></div>
+          <div class="title-actions">
+            <button id="btn-start" class="btn btn-primary" type="button">Start Building</button>
+            <button id="btn-skip-tut-title" class="btn btn-ghost" type="button">Skip to Tier 1</button>
+          </div>
+          <p class="title-hint" id="title-control-hint">
+            Drag belief tiles into zones, click a zone, or press keys 1–4.
+          </p>
+        </div>
+      </section>
+
+      <!-- GAMEPLAY HUD & WORKSPACE -->
+      <section id="gameplay-ui" class="gameplay-ui hidden" aria-label="Gameplay workspace">
+        <header class="hud-bar">
+          <div class="hud-left">
+            <div class="hud-pill tier-pill">
+              <span id="hud-tier-label">Tutorial</span>
+              <span class="hud-divider">•</span>
+              <span id="hud-progress-label">0 / 10 Blocks</span>
+            </div>
+            <div class="hud-pill stability-pill" aria-label="Pyramid Stability">
+              <span class="hud-label">Stability</span>
+              <div id="stability-pillars" class="stability-pillars"></div>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="hud-pill score-pill">
+              <span class="hud-label">Score</span>
+              <span id="hud-score">0</span>
+            </div>
+            <button id="btn-lens" class="btn-hud btn-lens hidden" type="button" title="Inspect source &amp; method (L)">
+              <span class="lens-dot"></span>
+              <span>Lens</span>
+            </button>
+            <button id="btn-glossary" class="btn-hud" type="button" title="Plain-language definitions (G)">
+              Glossary
+            </button>
+            <button id="btn-mute" class="btn-hud btn-icon" type="button" aria-label="Toggle audio" title="Mute / Unmute (M)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Transparent spacer so the live Canvas Pyramid is unobstructed -->
+        <div class="pyramid-viewport-spacer" aria-hidden="true">
+          <div id="demon-banner" class="demon-banner hidden">
+            Descartes's Demon sends a Doubt-Wave! Hold firm with real knowledge!
+          </div>
+        </div>
+
+        <!-- Tutorial / Feedback Strip -->
+        <div id="feedback-strip" class="feedback-strip hidden" role="status" aria-live="polite">
+          <span id="feedback-text"></span>
+          <button id="btn-skip-tutorial" class="btn-inline hidden" type="button">Skip Tutorial</button>
+        </div>
+
+        <!-- Lower Interactive Sorting Dock -->
+        <div class="sorting-dock">
+          <!-- Active Belief Tile -->
+          <div class="card-tray">
+            <div id="belief-card" class="belief-card" tabindex="0" role="button" aria-label="Active belief tile">
+              <div class="card-header">
+                <span id="card-badge" class="card-badge">INCOMING BELIEF</span>
+                <span id="card-counter" class="card-counter">1 / 6</span>
+              </div>
+              <p id="card-statement" class="card-statement"></p>
+              <div id="card-lens-box" class="card-lens-box hidden">
+                <span class="lens-tag">METHOD SCAN:</span>
+                <span id="card-lens-text"></span>
+              </div>
+              <div id="card-drag-hint" class="card-drag-hint">
+                Drag to a zone below or tap a zone
+              </div>
+            </div>
+          </div>
+
+          <!-- Four Sorting Zones -->
+          <div class="zones-grid" id="zones-grid">
+            <button class="drop-zone zone-empirical" data-category="empirical" type="button">
+              <div class="zone-top">
+                <span class="zone-role">PYRAMID STONE</span>
+                <span class="zone-key">1</span>
+              </div>
+              <div class="zone-title">Empirical Evidence</div>
+              <div class="zone-sub">Senses, data &amp; experiments</div>
+              <div class="zone-lock-label hidden">Unlocks Tier 1</div>
+            </button>
+
+            <button class="drop-zone zone-rational" data-category="rational" type="button">
+              <div class="zone-top">
+                <span class="zone-role">PYRAMID STONE</span>
+                <span class="zone-key">2</span>
+              </div>
+              <div class="zone-title">Deductive Rational Proof</div>
+              <div class="zone-sub">Pure logic &amp; math rules</div>
+              <div class="zone-lock-label hidden">Unlocks Tier 1</div>
+            </button>
+
+            <button class="drop-zone zone-opinion" data-category="opinion" type="button">
+              <div class="zone-top">
+                <span class="zone-role">DISCARD BIN</span>
+                <span class="zone-key">3</span>
+              </div>
+              <div class="zone-title">Mere Opinion</div>
+              <div class="zone-sub">Tastes, guesses &amp; rumors</div>
+              <div class="zone-lock-label hidden">Unlocks Tier 1</div>
+            </button>
+
+            <button class="drop-zone zone-gettier" data-category="gettier" type="button">
+              <div class="zone-top">
+                <span class="zone-role">DISCARD BIN</span>
+                <span class="zone-key">4</span>
+              </div>
+              <div class="zone-title">Lucky Gettier Coincidence</div>
+              <div class="zone-sub">Right only by pure luck</div>
+              <div class="zone-lock-label hidden">Unlocks Tier 2</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONCEPT EXPLANATION MODAL -->
+      <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="concept-title">
+        <div class="modal-card">
+          <div id="concept-badge" class="modal-badge"></div>
+          <h2 id="concept-title" class="modal-title"></h2>
+          <p id="concept-summary" class="modal-summary"></p>
+          <div id="concept-bullets" class="concept-bullets"></div>
+          <div class="modal-actions">
+            <button id="btn-concept-continue" class="btn btn-primary" type="button">Continue</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GLOSSARY MODAL -->
+      <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+        <div class="modal-card modal-wide">
+          <div class="modal-header-row">
+            <div>
+              <div class="modal-badge">PLAIN-LANGUAGE GUIDE</div>
+              <h2 id="glossary-title" class="modal-title">Epistemology Glossary</h2>
+            </div>
+            <button id="btn-glossary-close" class="btn-hud" type="button">Close</button>
+          </div>
+          <div id="glossary-list" class="glossary-list"></div>
+        </div>
+      </div>
+
+      <!-- GAME OVER / REBUILD MODAL -->
+      <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <div class="modal-card">
+          <div class="modal-badge badge-rose">FOUNDATION CRACKED</div>
+          <h2 id="gameover-title" class="modal-title">Stability Shaken!</h2>
+          <p class="modal-summary">
+            Too many unstable beliefs shook the pyramid. Every great philosopher tests and rebuilds — ready to strengthen this tier?
+          </p>
+          <div class="summary-stats" id="gameover-stats"></div>
+          <div class="modal-actions">
+            <button id="btn-retry-tier" class="btn btn-primary" type="button">Rebuild Tier</button>
+            <button id="btn-restart-all" class="btn btn-ghost" type="button">Restart All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VICTORY SUMMARY SCREEN -->
+      <div id="victory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+        <div class="modal-card modal-wide victory-card">
+          <div class="modal-badge badge-gold">DESCARTES'S DEMON VANQUISHED</div>
+          <h2 id="victory-title" class="modal-title">Pyramid of Proof Complete!</h2>
+          <p class="modal-summary">
+            Your Cogito Capstone shines bright — built on repeatable Empirical Evidence and rock-solid Deductive Rational Proof.
+          </p>
+          <div class="summary-stats" id="victory-stats"></div>
+          <div class="takeaways-section">
+            <h3 class="takeaways-heading">Real-World Critical Thinking Takeaways</h3>
+            <div id="takeaways-grid" class="takeaways-grid"></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating drag ghost -->
+    <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
+
+    <script src="dist/bundle.js"></script>
+  </body>
+</html>

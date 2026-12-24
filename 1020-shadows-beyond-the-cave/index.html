@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Shadows Beyond the Cave</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    }
+  }
+  </script>
+  <style>
+    @font-face {
+      font-family: 'SpectralBold';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-panel: rgba(20, 14, 10, 0.84);
+      --bg-panel-solid: rgba(26, 18, 13, 0.95);
+      --border-warm: rgba(242, 180, 92, 0.45);
+      --accent: #f4b65c;
+      --accent-bright: #ffe19c;
+      --text-main: #f9f2e4;
+      --text-muted: #d5c4a8;
+      --success: #6ee7b7;
+      --shadow-text: 0 2px 6px rgba(0, 0, 0, 0.82);
+    }
+
+    body.sunlight-mode {
+      --bg-panel: rgba(20, 34, 52, 0.82);
+      --bg-panel-solid: rgba(22, 38, 58, 0.94);
+      --border-warm: rgba(252, 211, 118, 0.65);
+      --accent: #fbbf24;
+      --accent-bright: #fef3c7;
+      --text-main: #ffffff;
+      --text-muted: #dbeafe;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #120b07;
+      color: var(--text-main);
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Full-viewport UI overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .hud-plate {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-warm);
+      border-radius: 14px;
+      padding: 8px 14px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.38);
+      pointer-events: auto;
+    }
+
+    .hud-stage-badge {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: min(360px, 52vw);
+    }
+
+    .hud-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .hud-title {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: clamp(16px, 2.2vw, 22px);
+      line-height: 1.15;
+      color: var(--text-main);
+      text-shadow: var(--shadow-text);
+    }
+
+    .hud-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .score-pill strong {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 18px;
+      color: var(--accent-bright);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-warm);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+      pointer-events: auto;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      background: rgba(244, 182, 92, 0.22);
+      border-color: var(--accent-bright);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Tutorial Banner */
+    #tutorial-banner {
+      align-self: center;
+      max-width: min(560px, 92vw);
+      margin-top: 8px;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--accent);
+      border-radius: 14px;
+      padding: 10px 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      animation: fadeSlideIn 0.35s ease;
+    }
+
+    #tutorial-banner .tut-step {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+
+    #tutorial-banner .tut-text {
+      font-size: 14px;
+      line-height: 1.35;
+      color: var(--text-main);
+    }
+
+    /* Bottom Alignment HUD */
+    #hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .alignment-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: min(440px, 92vw);
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-warm);
+      border-radius: 16px;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .alignment-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .alignment-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .alignment-pct {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 16px;
+      color: var(--accent-bright);
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d97706, #fbbf24, #6ee7b7);
+      transition: width 0.08s linear;
+    }
+
+    .controls-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-shadow: var(--shadow-text);
+      background: rgba(10, 7, 5, 0.52);
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-align: center;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 16, 8, 0.35), rgba(10, 6, 4, 0.76) 75%);
+      pointer-events: auto;
+      text-align: center;
+    }
+
+    .title-card {
+      max-width: min(560px, 92vw);
+      background: rgba(20, 13, 9, 0.84);
+      border: 1.5px solid rgba(244, 182, 92, 0.55);
+      border-radius: 22px;
+      padding: clamp(22px, 4vw, 36px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.68), 0 0 40px rgba(244, 160, 60, 0.15);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .title-heading {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: clamp(32px, 5.5vw, 52px);
+      line-height: 1.06;
+      color: #fff6e5;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+    }
+
+    .title-desc {
+      font-size: clamp(14px, 2vw, 16px);
+      line-height: 1.5;
+      color: #e4d5be;
+      max-width: 44ch;
+    }
+
+    .primary-btn {
+      min-width: 190px;
+      min-height: 48px;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: 1.5px solid #ffe4a8;
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #1a0f05;
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 20px;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.38);
+      transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .primary-btn:hover, .primary-btn:focus-visible {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.52);
+      outline: none;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    /* Modals: Concept Pop-up, Truth Checkpoint, Journal, Victory */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(8, 6, 5, 0.68);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: var(--bg-panel-solid);
+      border: 1.5px solid var(--border-warm);
+      border-radius: 20px;
+      padding: clamp(18px, 3.5vw, 28px);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeSlideIn 0.25s ease;
+    }
+
+    .modal-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(244, 182, 92, 0.18);
+      border: 1px solid rgba(244, 182, 92, 0.45);
+      color: var(--accent-bright);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .modal-title {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: clamp(22px, 3.5vw, 28px);
+      line-height: 1.15;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .modal-example {
+      background: rgba(255, 255, 255, 0.06);
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    /* Truth Checkpoint Options */
+    .riddle-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 48px;
+      text-align: left;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-warm);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .choice-btn:hover, .choice-btn:focus-visible {
+      background: rgba(244, 182, 92, 0.18);
+      border-color: var(--accent-bright);
+      outline: none;
+    }
+
+    .choice-btn.correct {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: #6ee7b7;
+    }
+
+    .choice-btn.hinted {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: #fbbf24;
+    }
+
+    .riddle-feedback {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Blinding Glare Whiteout Overlay */
+    #glare-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fffbeb 55%, #fde68a 100%);
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    #glare-caption {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: clamp(26px, 4.2vw, 40px);
+      color: #3b1504;
+      text-shadow: 0 2px 14px rgba(255, 255, 255, 0.9);
+      max-width: 24ch;
+      line-height: 1.25;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    /* Clarity Toast (top-center, never obstructing the 3D sculpture or shadow) */
+    #clarity-toast {
+      position: fixed;
+      top: max(76px, calc(env(safe-area-inset-top) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 10px 22px;
+      border-radius: 16px;
+      background: rgba(20, 14, 10, 0.92);
+      border: 1.5px solid #fde68a;
+      color: #fffbeb;
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: clamp(17px, 2.4vw, 22px);
+      text-align: center;
+      max-width: min(520px, 90vw);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    #clarity-toast.visible {
+      opacity: 1;
+    }
+
+    /* Journal List */
+    .journal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .journal-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .journal-item h4 {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 17px;
+      color: var(--accent-bright);
+      margin-bottom: 4px;
+    }
+
+    .journal-item p {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .victory-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-warm);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box .stat-val {
+      font-family: 'SpectralBold', Georgia, serif;
+      font-size: 26px;
+      color: var(--accent-bright);
+    }
+
+    .stat-box .stat-lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 640px) {
+      #ui-root {
+        padding: max(10px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)) 10px;
+      }
+      .hud-plate {
+        padding: 7px 11px;
+      }
+      .hud-stage-badge {
+        max-width: 58vw;
+      }
+      .hud-subtitle {
+        font-size: 12px;
+      }
+      .icon-btn span.btn-label {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Blinding Glare Transition Overlay -->
+  <div id="glare-overlay">
+    <div id="glare-caption">Stepping into the sunlight...<br>Let your eyes adjust.</div>
+  </div>
+
+  <!-- Brief Clarity Toast -->
+  <div id="clarity-toast">Clarity Achieved!</div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay">
+    <div class="title-card">
+      <div class="title-kicker">Plato's Allegory of the Cave</div>
+      <h1 class="title-heading">Shadows Beyond the Cave</h1>
+      <p class="title-desc">
+        Rotate hidden 3D sculptures behind the cave fire to discover how one object can cast radically different 2D shadows—then step out into the sunlight to test your perspective.
+      </p>
+      <button id="btn-start" class="primary-btn" data-gate="loading" disabled>Loading...</button>
+    </div>
+  </div>
+
+  <!-- Live Gameplay HUD -->
+  <div id="ui-root" class="hidden">
+    <div>
+      <div id="hud-top">
+        <div class="hud-plate hud-stage-badge">
+          <div id="hud-eyebrow" class="hud-eyebrow">Stage 1 • The Cave</div>
+          <div id="hud-title" class="hud-title">The Two-Faced Column</div>
+          <div id="hud-subtitle" class="hud-subtitle">Align the shadow to match the Circle</div>
+        </div>
+        <div class="hud-right">
+          <div class="hud-plate score-pill">
+            <span>Insight</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <button id="btn-journal" class="icon-btn" title="Concept Journal" aria-label="Concept Journal">
+            <span>📖</span><span class="btn-label">Concepts</span>
+          </button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Audio" aria-label="Toggle Audio">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="tutorial-banner" class="hidden">
+        <div id="tut-step" class="tut-step">Interactive Tutorial</div>
+        <div id="tut-text" class="tut-text">Drag anywhere or use Arrow Keys to rotate the 3D sculpture behind the fire.</div>
+      </div>
+    </div>
+
+    <div id="hud-bottom">
+      <div class="alignment-bar-wrap">
+        <div class="alignment-info">
+          <div class="alignment-header">
+            <span id="align-label">Shadow Alignment</span>
+            <span id="align-pct" class="alignment-pct">0%</span>
+          </div>
+          <div class="meter-track">
+            <div id="align-fill" class="meter-fill"></div>
+          </div>
+        </div>
+        <button id="btn-hint" class="icon-btn" title="Show Pivot Hint" aria-label="Guide Hint">
+          <span>✨</span><span class="btn-label">Hint</span>
+        </button>
+      </div>
+      <div id="controls-hint" class="controls-hint">Drag or press Arrow Keys / WASD to rotate the 3D object</div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="concept-tag" class="modal-tag">New Concept</div>
+      <h2 id="concept-title" class="modal-title">Perspective</h2>
+      <p id="concept-body" class="modal-body"></p>
+      <div id="concept-example" class="modal-example"></div>
+      <div class="modal-actions">
+        <button id="btn-concept-close" class="primary-btn">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Truth Checkpoint Riddle Modal -->
+  <div id="checkpoint-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="checkpoint-tag" class="modal-tag">Truth Checkpoint 1 of 3</div>
+      <h2 id="checkpoint-title" class="modal-title">Questioning the Wall</h2>
+      <p id="checkpoint-body" class="modal-body"></p>
+      <div id="checkpoint-choices" class="riddle-choices"></div>
+      <div id="checkpoint-feedback" class="riddle-feedback hidden"></div>
+      <div class="modal-actions">
+        <button id="btn-checkpoint-continue" class="primary-btn hidden">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Journal Modal -->
+  <div id="journal-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-tag">Light-Seeker's Journal</div>
+      <h2 class="modal-title">Concepts Discovered</h2>
+      <div id="journal-list" class="journal-list"></div>
+      <div class="modal-actions">
+        <button id="btn-journal-close" class="primary-btn">Resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Summary Overlay -->
+  <div id="victory-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-tag">Journey Complete</div>
+      <h2 class="modal-title">Beyond the Shadows</h2>
+      <p class="modal-body">
+        You stepped past the flickering cave wall, adjusted to the bright sunlight, and proved that a single 2D shadow never tells the whole story. Carry that intellectual humility into every feed, headline, and conversation!
+      </p>
+      <div class="victory-stats">
+        <div class="stat-box">
+          <div id="victory-score" class="stat-val">0</div>
+          <div class="stat-lbl">Insight Score</div>
+        </div>
+        <div class="stat-box">
+          <div id="victory-concepts" class="stat-val">5 / 5</div>
+          <div class="stat-lbl">Concepts Mastered</div>
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content: center; margin-top: 8px;">
+        <button id="btn-play-again" class="primary-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

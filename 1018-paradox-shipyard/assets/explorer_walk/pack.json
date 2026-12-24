@@ -1,0 +1,61 @@
+{
+  "explorer_walk": {
+    "files": [
+      {
+        "type": "image",
+        "key": "explorer_walk__f000",
+        "url": "assets/explorer_walk/frame_000.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f001",
+        "url": "assets/explorer_walk/frame_001.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f002",
+        "url": "assets/explorer_walk/frame_002.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f003",
+        "url": "assets/explorer_walk/frame_003.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f004",
+        "url": "assets/explorer_walk/frame_004.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f005",
+        "url": "assets/explorer_walk/frame_005.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f006",
+        "url": "assets/explorer_walk/frame_006.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f007",
+        "url": "assets/explorer_walk/frame_007.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f008",
+        "url": "assets/explorer_walk/frame_008.png"
+      },
+      {
+        "type": "image",
+        "key": "explorer_walk__f009",
+        "url": "assets/explorer_walk/frame_009.png"
+      },
+      {
+        "type": "animation",
+        "key": "explorer_walk__anims",
+        "url": "assets/explorer_walk/animation.json"
+      }
+    ]
+  }
+}

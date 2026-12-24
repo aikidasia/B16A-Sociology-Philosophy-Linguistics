@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Third Place Plaza</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --cream: #fdf7ec;
+      --cream-dark: #f2e5cf;
+      --terracotta: #d46a43;
+      --terracotta-dark: #b34f2b;
+      --sage: #5c946e;
+      --sage-dark: #3f7350;
+      --sky: #4a8db7;
+      --amber: #e2a238;
+      --ink: #38291e;
+      --ink-soft: #6c5746;
+      --danger: #d14949;
+      --shadow: 0 6px 20px rgba(56, 41, 30, 0.16);
+      --border: 2px solid #e1ceb2;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #e9e0d0;
+      font-family: 'VarelaRound', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #phaser-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #phaser-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay UI Container */
+    #ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    /* Top HUD Bar */
+    .top-hud {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .top-hud.visible {
+      display: flex;
+    }
+
+    #ui-layer.modal-open .top-hud,
+    #ui-layer.modal-open .mid-banners,
+    #ui-layer.modal-open .bottom-dock {
+      display: none !important;
+    }
+
+    .meters-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .stat-pill {
+      background: rgba(253, 247, 236, 0.94);
+      border: var(--border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 3px 10px rgba(56, 41, 30, 0.12);
+      display: flex;
+      flex-direction: column;
+      min-width: 112px;
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-pill.budget-pill {
+      min-width: 118px;
+      border-color: #d8b878;
+    }
+
+    .stat-pill.warning {
+      border-color: var(--danger);
+      background: #fff1ef;
+      animation: pulseWarn 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(209, 73, 73, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(209, 73, 73, 0); }
+    }
+
+    .stat-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ink-soft);
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .stat-value {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 18px;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--sage-dark);
+      font-weight: 600;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 6px;
+      background: #e7dac6;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+
+    .fill-trust { background: linear-gradient(90deg, #d8963e, #5c946e); }
+    .fill-safety { background: linear-gradient(90deg, #5c9dc7, #3f9c88); }
+    .fill-happy { background: linear-gradient(90deg, #d86d54, #e5a93c); }
+    .fill-income { background: var(--sage); transition: width 0.15s linear; }
+
+    .util-buttons {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: var(--border);
+      background: rgba(253, 247, 236, 0.94);
+      color: var(--ink);
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 3px 10px rgba(56, 41, 30, 0.12);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: #fffaf0; transform: translateY(-1px); }
+    .icon-btn:active { transform: translateY(1px); }
+
+    /* Middle Contextual Banners (Tutorial / Protest / Charter Goal) */
+    .mid-banners {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      pointer-events: none;
+    }
+
+    .tutorial-banner {
+      pointer-events: auto;
+      background: rgba(253, 247, 236, 0.96);
+      border: 2px solid var(--terracotta);
+      border-radius: 14px;
+      padding: 8px 16px;
+      box-shadow: var(--shadow);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: 560px;
+      text-align: left;
+    }
+
+    .tutorial-banner.visible { display: flex; }
+
+    .step-badge {
+      background: var(--terracotta);
+      color: #fff;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tutorial-text {
+      font-size: 14px;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .protest-pill {
+      pointer-events: auto;
+      background: #fff0ed;
+      border: 2px solid var(--danger);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #9e2727;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(209, 73, 73, 0.2);
+      animation: pulseWarn 1.4s infinite;
+    }
+
+    .protest-pill.visible { display: inline-flex; }
+
+    .goal-pill {
+      background: rgba(253, 247, 236, 0.9);
+      border: 1.5px solid #d7c3a3;
+      border-radius: 99px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: var(--ink-soft);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .goal-pill.visible { display: inline-flex; }
+
+    /* Bottom Build Bar */
+    .bottom-dock {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .bottom-dock.visible {
+      display: flex;
+    }
+
+    .selection-hint {
+      background: rgba(56, 41, 30, 0.86);
+      color: #fdf7ec;
+      border-radius: 99px;
+      padding: 5px 14px;
+      font-size: 13px;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+    }
+
+    .build-bar {
+      pointer-events: auto;
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      background: rgba(253, 247, 236, 0.95);
+      border: var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      backdrop-filter: blur(6px);
+    }
+
+    .build-bar::-webkit-scrollbar { display: none; }
+
+    .build-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-width: 96px;
+      padding: 6px 8px;
+      border-radius: 13px;
+      border: 2px solid transparent;
+      background: #f6ecdb;
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      flex-shrink: 0;
+      font-family: 'VarelaRound', sans-serif;
+    }
+
+    .build-card:hover:not(:disabled) {
+      background: #fffaf0;
+      transform: translateY(-2px);
+    }
+
+    .build-card.selected {
+      background: #fff9ee;
+      border-color: var(--terracotta);
+      box-shadow: 0 0 0 3px rgba(212, 106, 67, 0.22);
+      transform: translateY(-2px);
+    }
+
+    .build-card.tutorial-target {
+      border-color: var(--amber);
+      animation: targetGlow 1.1s infinite ease-in-out;
+    }
+
+    @keyframes targetGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(226, 162, 56, 0.65); }
+      50% { box-shadow: 0 0 0 7px rgba(226, 162, 56, 0); }
+    }
+
+    .build-card:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      filter: grayscale(0.75);
+    }
+
+    .build-thumb {
+      width: 52px;
+      height: 44px;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    .build-icon-text {
+      width: 52px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .build-name {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.15;
+      text-align: center;
+      margin-top: 2px;
+      white-space: normal;
+    }
+
+    .build-cost {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      color: var(--sage-dark);
+      margin-top: 2px;
+    }
+
+    .build-cost.cant-afford { color: var(--danger); }
+
+    .lock-badge {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 12px;
+      background: rgba(56, 41, 30, 0.78);
+      color: #fff;
+      border-radius: 6px;
+      padding: 1px 4px;
+    }
+
+    /* Title Screen Overlay */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(44, 33, 24, 0.36);
+      backdrop-filter: blur(2px);
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .overlay-backdrop.hidden { display: none; }
+
+    .title-card {
+      background: linear-gradient(180deg, #fffaf0 0%, #f7ebd7 100%);
+      border: 3px solid #d9b98b;
+      border-radius: 24px;
+      padding: 28px 28px 24px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 48px rgba(44, 33, 24, 0.32);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      background: #e9d9bd;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+
+    .title-heading {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(34px, 6vw, 48px);
+      color: var(--terracotta-dark);
+      margin: 0 0 10px;
+      line-height: 1.05;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .title-desc {
+      font-size: 15px;
+      line-height: 1.48;
+      color: var(--ink);
+      margin: 0 0 18px;
+    }
+
+    .places-legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .legend-chip {
+      background: #fffdf8;
+      border: 1.5px solid #e3d0b3;
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .legend-chip strong {
+      display: block;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .legend-chip.third {
+      background: #eef7f0;
+      border-color: var(--sage);
+    }
+
+    .legend-chip.third strong { color: var(--sage-dark); }
+
+    .primary-btn {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      color: #fff;
+      background: linear-gradient(180deg, #df774e 0%, #c45731 100%);
+      border: 2px solid #9e3f1f;
+      border-radius: 16px;
+      padding: 13px 28px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #9e3f1f, 0 8px 18px rgba(158, 63, 31, 0.28);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .primary-btn:hover { transform: translateY(-1px); }
+    .primary-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9e3f1f; }
+    .primary-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .secondary-btn {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #f2e5cf;
+      border: 2px solid #d5be9c;
+      border-radius: 12px;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    /* Concept / Explanation Modal */
+    .modal-card {
+      background: linear-gradient(180deg, #fffbf2 0%, #f8eedc 100%);
+      border: 3px solid #d8ba8d;
+      border-radius: 22px;
+      padding: 22px 24px;
+      max-width: 470px;
+      width: 100%;
+      box-shadow: 0 18px 44px rgba(44, 33, 24, 0.34);
+      max-height: 86dvh;
+      overflow-y: auto;
+    }
+
+    .modal-tag {
+      display: inline-block;
+      background: #e6f2e9;
+      color: var(--sage-dark);
+      border: 1px solid #b4d5be;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+
+    .modal-tag.alert {
+      background: #fde9e6;
+      color: #a62f2f;
+      border-color: #eab3aa;
+    }
+
+    .modal-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 26px;
+      color: var(--ink);
+      margin: 0 0 10px;
+      line-height: 1.12;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+
+    .modal-tip {
+      background: #fffdf8;
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+      margin-bottom: 18px;
+    }
+
+    .modal-tip strong { color: var(--ink); }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    /* Glossary List inside Modal */
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .glossary-item {
+      background: #fffdf8;
+      border: 1.5px solid #e4d3b8;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    .glossary-item strong {
+      display: block;
+      color: var(--terracotta-dark);
+      font-size: 14.5px;
+      margin-bottom: 2px;
+    }
+
+    /* Responsive tweaks for phone portrait & landscape */
+    @media (max-width: 720px) {
+      .stat-pill {
+        min-width: 82px;
+        padding: 5px 8px;
+      }
+      .stat-pill.budget-pill { min-width: 86px; }
+      .stat-label { font-size: 11px; }
+      .stat-value { font-size: 15px; }
+      .stat-sub { font-size: 10px; }
+      .build-card { min-width: 78px; padding: 5px 6px; }
+      .build-thumb { width: 42px; height: 36px; }
+      .build-name { font-size: 11px; }
+      .tutorial-banner { padding: 6px 12px; }
+      .tutorial-text { font-size: 13px; }
+      .icon-btn .btn-label { display: none; }
+    }
+
+    @media (max-height: 440px) {
+      #ui-layer { padding: 6px 10px; }
+      .stat-pill { padding: 4px 8px; }
+      .build-bar { padding: 5px 6px; }
+      .build-thumb { width: 36px; height: 30px; }
+      .build-icon-text { width: 36px; height: 30px; font-size: 20px; }
+      .selection-hint { font-size: 11.5px; padding: 3px 10px; }
+      .title-card, .modal-card { padding: 14px 18px; border-radius: 16px; }
+      .title-heading { font-size: 28px; margin-bottom: 6px; }
+      .title-desc, .modal-body { font-size: 13px; margin-bottom: 10px; }
+      .places-legend { margin-bottom: 12px; }
+      .legend-chip { padding: 5px 6px; font-size: 11px; }
+      .modal-title { font-size: 20px; margin-bottom: 6px; }
+      .modal-tip { padding: 7px 10px; font-size: 12px; margin-bottom: 10px; }
+      .primary-btn { font-size: 16px; padding: 9px 20px; min-height: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <div id="phaser-container"></div>
+
+    <div id="ui-layer">
+      <!-- Top HUD -->
+      <div>
+        <div class="top-hud" id="top-hud">
+          <div class="meters-group">
+            <div class="stat-pill budget-pill" id="pill-budget">
+              <div class="stat-row">
+                <span class="stat-label">Budget</span>
+                <span class="stat-sub" id="val-income">+$45</span>
+              </div>
+              <div class="stat-value" id="val-budget">$550</div>
+              <div class="meter-track"><div class="meter-fill fill-income" id="bar-income" style="width: 0%"></div></div>
+            </div>
+
+            <div class="stat-pill" id="pill-trust">
+              <div class="stat-row">
+                <span class="stat-label">Civic Trust</span>
+                <span class="stat-value" id="val-trust">32%</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill fill-trust" id="bar-trust" style="width: 32%"></div></div>
+            </div>
+
+            <div class="stat-pill" id="pill-safety">
+              <div class="stat-row">
+                <span class="stat-label">Safety</span>
+                <span class="stat-value" id="val-safety">30%</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill fill-safety" id="bar-safety" style="width: 30%"></div></div>
+            </div>
+
+            <div class="stat-pill" id="pill-happy">
+              <div class="stat-row">
+                <span class="stat-label">Happiness</span>
+                <span class="stat-value" id="val-happy">42%</span>
+              </div>
+              <div class="meter-track"><div class="meter-fill fill-happy" id="bar-happy" style="width: 42%"></div></div>
+            </div>
+          </div>
+
+          <div class="util-buttons">
+            <button class="icon-btn" id="btn-mute" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+            <button class="icon-btn" id="btn-guide" title="Sociology Field Guide" aria-label="Field Guide">📖 <span class="btn-label">Guide</span></button>
+            <button class="icon-btn" id="btn-reset" title="Restart Block" aria-label="Restart Block">↺</button>
+          </div>
+        </div>
+
+        <div class="mid-banners">
+          <div class="tutorial-banner" id="tutorial-banner">
+            <span class="step-badge" id="tutorial-step-badge">Step 1/2</span>
+            <span class="tutorial-text" id="tutorial-text">Select Public Library and place it on a glowing lot.</span>
+          </div>
+
+          <button class="protest-pill" id="protest-pill">
+            <span>📢 Resident Protest Active!</span>
+            <span>Tap for details</span>
+          </button>
+
+          <div class="goal-pill" id="goal-pill">
+            <span>🏛️ Charter Goal: Reach 80% Trust &amp; 80% Safety</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Build Bar -->
+      <div class="bottom-dock" id="bottom-dock">
+        <div class="selection-hint" id="selection-hint">Tap an empty lot to place a welcoming Third Place.</div>
+        <div class="build-bar" id="build-bar"></div>
+      </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div class="overlay-backdrop" id="title-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">Urban Sociology Neighborhood Builder</div>
+        <h1 class="title-heading">Third Place Plaza</h1>
+        <p class="title-desc">
+          This neighborhood only has homes and offices, so neighbors rarely meet and civic trust is fading.
+          Design welcoming <strong>Third Places</strong> to bring color, safety, and belonging back to the block!
+        </p>
+        <div class="places-legend">
+          <div class="legend-chip">
+            <strong>1st Place</strong>
+            Private Homes
+          </div>
+          <div class="legend-chip">
+            <strong>2nd Place</strong>
+            Work &amp; Offices
+          </div>
+          <div class="legend-chip third">
+            <strong>3rd Place</strong>
+            Libraries, Parks &amp; Plazas
+          </div>
+        </div>
+        <button class="primary-btn" id="btn-start" disabled>Loading Block...</button>
+      </div>
+    </div>
+
+    <!-- Explanation / Concept Modal -->
+    <div class="overlay-backdrop hidden" id="concept-overlay">
+      <div class="modal-card" id="concept-card">
+        <div class="modal-tag" id="concept-tag">Sociology Concept</div>
+        <h2 class="modal-title" id="concept-title">Welcome, Urban Sociologist!</h2>
+        <p class="modal-body" id="concept-body"></p>
+        <div class="modal-tip" id="concept-tip"></div>
+        <div id="concept-extra"></div>
+        <div class="modal-actions" id="concept-actions">
+          <button class="primary-btn" id="btn-concept-ok">Got It!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
