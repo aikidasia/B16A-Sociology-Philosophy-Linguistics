@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Writing Systems Atlas</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --parchment: #f6efe0;
+      --parchment-deep: #e8dcc4;
+      --ink: #1e2330;
+      --ink-muted: #4b463d;
+      --brass: #c5953a;
+      --brass-light: #e7c678;
+      --vermilion: #b83b2e;
+      --indigo: #2b4b7a;
+      --jade: #2b6f5c;
+      --plum: #6d3d68;
+      --ochre: #b56528;
+      --panel-bg: rgba(247, 240, 225, 0.96);
+      --panel-dark: rgba(26, 29, 38, 0.92);
+      --shadow: 0 10px 30px rgba(24, 18, 10, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b1f16;
+      font-family: 'Spectral', Georgia, serif;
+      color: var(--ink);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding-left: 48px; /* clear top-left host Play menu on mobile */
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(28, 25, 22, 0.86);
+      color: var(--parchment);
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+      font-size: 14px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .hud-pill .label {
+      color: var(--brass-light);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+
+    .hud-pill .val {
+      font-weight: 700;
+      font-size: 15px;
+      color: #fffaf0;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: rgba(28, 25, 22, 0.9);
+      color: var(--parchment);
+      border: 1.5px solid var(--brass);
+      border-radius: 8px;
+      padding: 6px 12px;
+      min-height: 38px;
+      min-width: 44px;
+      font-family: 'Spectral', Georgia, serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      background: #3d3124;
+      border-color: var(--brass-light);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.accent {
+      background: var(--vermilion);
+      border-color: var(--brass-light);
+      color: #fffaf0;
+    }
+
+    /* Contextual Banners (Power Outage / Tutorial Banner / Feedback Toast) */
+    #banner-slot {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .outage-banner {
+      pointer-events: auto;
+      background: rgba(24, 18, 32, 0.92);
+      color: #ffe9b8;
+      border: 1.5px solid #e0a943;
+      border-radius: 10px;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      max-width: 94vw;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .feedback-toast {
+      background: rgba(28, 25, 22, 0.92);
+      color: #fffaf0;
+      border: 1.5px solid var(--brass);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 14px;
+      max-width: min(560px, 92vw);
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.25s ease;
+    }
+
+    .feedback-toast.correct {
+      border-color: #5cc99b;
+      background: rgba(22, 54, 43, 0.94);
+    }
+
+    .feedback-toast.wrong {
+      border-color: #e86c5d;
+      background: rgba(74, 24, 20, 0.95);
+    }
+
+    .tutorial-strip {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      color: var(--ink);
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      padding: 10px 16px;
+      max-width: min(620px, 94vw);
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tutorial-strip .tut-text {
+      font-size: 15px;
+      line-height: 1.35;
+      flex: 1 1 260px;
+    }
+
+    .tutorial-strip .tut-badge {
+      display: inline-block;
+      background: var(--indigo);
+      color: #fffaf0;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 7px;
+      border-radius: 5px;
+      margin-right: 6px;
+    }
+
+    /* Fullscreen Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 14, 10, 0.62);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    /* Title Screen Overlay */
+    #title-overlay {
+      background: radial-gradient(circle at center, rgba(24, 18, 12, 0.42), rgba(18, 13, 9, 0.72));
+    }
+
+    .atlas-card {
+      background: linear-gradient(180deg, #faf4e7 0%, #efe4cd 100%);
+      color: var(--ink);
+      border: 2.5px solid var(--brass);
+      border-radius: 14px;
+      box-shadow: 0 18px 50px rgba(12, 8, 4, 0.55), inset 0 0 0 4px rgba(197, 149, 58, 0.22);
+      padding: 24px 26px;
+      width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    .atlas-card.wide {
+      width: min(740px, 95vw);
+    }
+
+    .title-crest {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--vermilion);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .title-main {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.1;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: var(--ink-muted);
+      margin: 8px auto 0;
+      max-width: 440px;
+      line-height: 1.4;
+    }
+
+    .script-preview-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 14px 0 18px;
+    }
+
+    .script-chip {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fffaf0;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #c94637 0%, #9e2d22 100%);
+      color: #fffaf0;
+      border: 2px solid #e7c678;
+      border-radius: 10px;
+      padding: 11px 24px;
+      min-height: 46px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(130, 32, 22, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      filter: brightness(1.08);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: #e5d8bc;
+      color: var(--ink);
+      border: 1.5px solid var(--brass);
+      border-radius: 10px;
+      padding: 10px 18px;
+      min-height: 44px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      background: #dccaa4;
+      outline: none;
+    }
+
+    .controls-hint {
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 12px;
+      line-height: 1.35;
+    }
+
+    /* Pop-up Explanation Guide Modal */
+    .guide-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1.5px solid rgba(197, 149, 58, 0.45);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .guide-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      color: #fffaf0;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .guide-title {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .guide-body {
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .guide-anatomy {
+      background: rgba(255, 252, 244, 0.88);
+      border: 1.5px solid rgba(197, 149, 58, 0.55);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 10px 0 14px;
+    }
+
+    .guide-example-glyph {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .guide-example-note {
+      font-size: 14px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    /* Linguistic Lexicon Modal */
+    .lexicon-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      border-bottom: 1.5px solid rgba(197, 149, 58, 0.4);
+      padding-bottom: 8px;
+    }
+
+    .lex-tab {
+      background: transparent;
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: 'Spectral', Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .lex-tab.active {
+      background: var(--ink);
+      color: #fffaf0;
+      border-color: var(--brass);
+    }
+
+    .lex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      max-height: 52dvh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .lex-card {
+      background: rgba(255, 252, 244, 0.9);
+      border: 1.5px solid rgba(197, 149, 58, 0.5);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lex-card.locked {
+      opacity: 0.58;
+      background: rgba(232, 220, 196, 0.55);
+    }
+
+    .lex-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .lex-glyph {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .lex-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fffaf0;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .lex-meta {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    /* Summary Stats Grid */
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: rgba(255, 252, 244, 0.85);
+      border: 1.5px solid rgba(197, 149, 58, 0.5);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat-box .num {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-box .lbl {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 640px) {
+      #hud-bar {
+        padding-left: 44px;
+        gap: 4px;
+      }
+      .hud-pill {
+        padding: 4px 7px;
+        font-size: 13px;
+      }
+      .hud-pill .val {
+        font-size: 13px;
+      }
+      .hud-btn {
+        padding: 5px 9px;
+        font-size: 13px;
+        min-height: 36px;
+      }
+      .atlas-card {
+        padding: 18px 16px;
+      }
+      .summary-stats {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Persistent Top HUD (visible during gameplay) -->
+    <div id="hud-bar" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill"><span class="label">Shift</span><span class="val" id="hud-shift">1/5</span></div>
+        <div class="hud-pill"><span class="label">Score</span><span class="val" id="hud-score">0</span></div>
+        <div class="hud-pill"><span class="label">Acc</span><span class="val" id="hud-acc">100%</span></div>
+        <div class="hud-pill"><span class="label">Streak</span><span class="val" id="hud-streak">0</span></div>
+        <div class="hud-pill"><span class="label">Seals</span><span class="val" id="hud-lives">5</span></div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-listen" class="hud-btn" title="Play Acoustic Cue (R)">Cue</button>
+        <button id="btn-lexicon" class="hud-btn" title="Open Linguistic Lexicon (L)">Lexicon</button>
+        <button id="btn-mute" class="hud-btn" title="Toggle Audio (M)">Audio: On</button>
+      </div>
+    </div>
+
+    <!-- Contextual Banners -->
+    <div id="banner-slot">
+      <div id="outage-banner" class="outage-banner hidden">
+        <span><strong>Archival Power Outage!</strong> Lanterns dimmed — listen to the acoustic pattern &amp; phonetic clue!</span>
+        <button id="btn-outage-cue" class="hud-btn accent" style="min-height:34px;padding:4px 10px;">Replay Cue (R)</button>
+      </div>
+
+      <div id="tutorial-strip" class="tutorial-strip hidden">
+        <div class="tut-text" id="tutorial-text"></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btn-tut-skip" class="btn-secondary" style="padding:6px 12px;min-height:36px;font-size:13px;">Skip</button>
+          <button id="btn-tut-next" class="btn-primary" style="padding:6px 14px;min-height:36px;font-size:14px;">Got It</button>
+        </div>
+      </div>
+
+      <div id="feedback-toast" class="feedback-toast hidden"></div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="modal-backdrop">
+    <div class="atlas-card">
+      <div class="title-crest">
+        <div class="title-kicker">Comparative Scripts Archive</div>
+        <h1 class="title-main">Writing Systems Atlas</h1>
+        <p class="title-sub">Decode world greetings &amp; place names by routing speech scrolls into the right writing system gate.</p>
+      </div>
+
+      <div class="script-preview-row">
+        <span class="script-chip" style="background:#b83b2e;">你好 Logogram</span>
+        <span class="script-chip" style="background:#2b4b7a;">かな Syllabary</span>
+        <span class="script-chip" style="background:#2b6f5c;">سلام Abjad</span>
+        <span class="script-chip" style="background:#6d3d68;">नमस्ते Abugida</span>
+        <span class="script-chip" style="background:#b56528;">ABC Alphabet</span>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-start" class="btn-primary">Begin Curating</button>
+        <button id="btn-start-skip-tut" class="btn-secondary hidden">Continue Shift</button>
+        <button id="btn-title-lexicon" class="btn-secondary">Lexicon</button>
+      </div>
+
+      <div id="title-controls-hint" class="controls-hint">
+        Tap or click any gate — or press keys 1–5 / Arrow keys + Space to route scrolls.
+      </div>
+    </div>
+  </div>
+
+  <!-- Automatic Concept / Rule Explanation Guide Modal -->
+  <div id="guide-modal" class="modal-backdrop hidden">
+    <div class="atlas-card">
+      <div class="guide-header">
+        <span id="guide-badge" class="guide-badge">New Script</span>
+        <h2 id="guide-title" class="guide-title">Title</h2>
+      </div>
+      <p id="guide-body" class="guide-body"></p>
+      <div class="guide-anatomy">
+        <div id="guide-example-glyph" class="guide-example-glyph"></div>
+        <div id="guide-example-note" class="guide-example-note"></div>
+      </div>
+      <p id="guide-tip" class="guide-body" style="font-size:14px;color:var(--ink-muted);margin-bottom:4px;"></p>
+      <div class="btn-row">
+        <button id="btn-guide-ok" class="btn-primary">Continue Sorting</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Linguistic Lexicon Modal -->
+  <div id="lexicon-modal" class="modal-backdrop hidden">
+    <div class="atlas-card wide">
+      <div class="guide-header" style="justify-content:space-between;">
+        <div>
+          <span class="guide-badge" style="background:var(--indigo);">Curator Reference</span>
+          <h2 class="guide-title" style="margin-top:4px;">Linguistic Lexicon</h2>
+        </div>
+        <button id="btn-lexicon-close" class="btn-secondary" style="min-height:40px;padding:6px 14px;">Close</button>
+      </div>
+      <div class="lexicon-tabs">
+        <button id="tab-families" class="lex-tab active">5 Writing Systems</button>
+        <button id="tab-archive" class="lex-tab">Decoded Words (<span id="lex-count">0</span>)</button>
+      </div>
+      <div id="lexicon-content" class="lex-grid"></div>
+    </div>
+  </div>
+
+  <!-- Shift Summary / Game Over Modal -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="atlas-card">
+      <div class="title-crest">
+        <div id="summary-kicker" class="title-kicker">Shift Complete</div>
+        <h2 id="summary-title" class="title-main" style="font-size:30px;">Archive Balanced</h2>
+        <p id="summary-desc" class="title-sub"></p>
+      </div>
+      <div class="summary-stats">
+        <div class="stat-box"><div class="num" id="sum-score">0</div><div class="lbl">Score</div></div>
+        <div class="stat-box"><div class="num" id="sum-acc">100%</div><div class="lbl">Accuracy</div></div>
+        <div class="stat-box"><div class="num" id="sum-streak">0</div><div class="lbl">Best Streak</div></div>
+      </div>
+      <div class="btn-row">
+        <button id="btn-summary-next" class="btn-primary">Next Shift</button>
+        <button id="btn-summary-retry" class="btn-secondary">Replay Shift</button>
+        <button id="btn-summary-lexicon" class="btn-secondary">Lexicon</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

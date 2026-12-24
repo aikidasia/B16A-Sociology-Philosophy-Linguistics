@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Filter Bubble Breaker — Civic-Media Simulator</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Full-viewport live animated backdrop & glitch canvas -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Title Overlay (sits over live animated civic network canvas) -->
+  <div id="title-overlay" class="overlay-screen" role="dialog" aria-label="Filter Bubble Breaker Title Screen">
+    <div class="title-card">
+      <div class="title-badge">WILLOWBROOK CIVIC MEDIA LAB</div>
+      <h1 class="game-title">FILTER BUBBLE<br><span class="title-accent">BREAKER</span></h1>
+      <p class="title-subtitle">
+        Tune the town's social-feed algorithm. Balance <strong>Watch-Time</strong> against
+        <strong>Credibility</strong> and <strong>Viewpoint Diversity</strong> to burst echo chambers
+        and build constructive civic dialogue.
+      </p>
+
+      <div class="title-guide-row">
+        <img src="assets/sprites/guide_samira.png" alt="Samira Vega, Civic-Media Technologist" class="guide-avatar-lg">
+        <div class="title-guide-quote">
+          <div class="guide-name">Samira Vega — Civic-Media Technologist</div>
+          <p>"Algorithms don't automatically make us well-informed. Ready to tune Willowbrook's feeds and see how small tweaks shape an entire town?"</p>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary btn-xl" type="button">START SIMULATION</button>
+        <button id="btn-start-skip" class="btn-secondary" type="button">SKIP TUTORIAL</button>
+      </div>
+      <div id="title-best-score" class="title-best-score" hidden></div>
+    </div>
+  </div>
+
+  <!-- Main Gameplay Console HUD -->
+  <div id="game-ui" class="game-ui" hidden>
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <div class="day-pill">
+          <span id="hud-day-num" class="day-num">DAY 1/5</span>
+          <span id="hud-day-topic" class="day-topic">Willowbrook Park Budget</span>
+        </div>
+        <div class="day-timer-wrap" title="Day Progress">
+          <div id="hud-day-progress" class="day-timer-fill"></div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="score-pill">
+          <span class="score-label">SCORE</span>
+          <span id="hud-score" class="score-value">0</span>
+        </div>
+        <button id="btn-glossary" class="btn-icon" type="button" title="Media Literacy Field Guide">? GUIDE</button>
+        <button id="btn-mute" class="btn-icon" type="button" title="Toggle Sound">SFX ON</button>
+        <button id="btn-pause" class="btn-icon" type="button" title="Pause Simulation">PAUSE</button>
+      </div>
+    </header>
+
+    <!-- 4 Glowing Neon Gauges Strip -->
+    <section class="gauges-strip" id="section-gauges" aria-label="Town Civic Health Gauges">
+      <div class="gauge-card" id="gauge-card-polarization">
+        <div class="gauge-head">
+          <span class="gauge-name">POLARIZATION</span>
+          <span id="val-polarization" class="gauge-val">42%</span>
+        </div>
+        <div class="gauge-track">
+          <div class="gauge-danger-mark" style="left: 65%;" title="Warning Threshold (65%)"></div>
+          <div id="bar-polarization" class="gauge-fill fill-amber" style="width: 42%;"></div>
+        </div>
+        <div id="sub-polarization" class="gauge-sub">Keep below 65%</div>
+      </div>
+
+      <div class="gauge-card" id="gauge-card-trust">
+        <div class="gauge-head">
+          <span class="gauge-name">COMMUNITY TRUST</span>
+          <span id="val-trust" class="gauge-val">60%</span>
+        </div>
+        <div class="gauge-track">
+          <div id="bar-trust" class="gauge-fill fill-cyan" style="width: 60%;"></div>
+        </div>
+        <div id="sub-trust" class="gauge-sub">Keep above 40%</div>
+      </div>
+
+      <div class="gauge-card" id="gauge-card-growth">
+        <div class="gauge-head">
+          <span class="gauge-name">FEED GROWTH</span>
+          <span id="val-growth" class="gauge-val">0%</span>
+        </div>
+        <div class="gauge-track">
+          <div id="bar-growth" class="gauge-fill fill-emerald" style="width: 0%;"></div>
+        </div>
+        <div id="sub-growth" class="gauge-sub">Daily Civic Reach</div>
+      </div>
+
+      <div class="gauge-card" id="gauge-card-unrest">
+        <div class="gauge-head">
+          <span class="gauge-name">CIVIC UNREST</span>
+          <span id="val-unrest" class="gauge-val">10%</span>
+        </div>
+        <div class="gauge-track">
+          <div class="gauge-danger-mark" style="left: 60%;" title="Blocks Growth (60%)"></div>
+          <div id="bar-unrest" class="gauge-fill fill-crimson" style="width: 10%;"></div>
+        </div>
+        <div id="sub-unrest" class="gauge-sub">Shutdown at 100%</div>
+      </div>
+    </section>
+
+    <!-- Mobile View Switcher (visible only on compact portrait screens) -->
+    <nav class="mobile-tabs" aria-label="Console View Tabs">
+      <button class="mobile-tab active" data-tab="controls" type="button">ALGORITHM</button>
+      <button class="mobile-tab" data-tab="echo" type="button">ECHO STREAM</button>
+      <button class="mobile-tab" data-tab="commons" type="button">TOWN COMMONS</button>
+    </nav>
+
+    <!-- Main 3-Column Dual-Feed & Fulcrum Console -->
+    <main class="console-grid">
+      <!-- Left Feed: Echo Stream -->
+      <section class="feed-panel feed-echo" id="panel-echo" aria-label="Echo Stream Feed">
+        <div class="feed-header">
+          <div class="feed-title-wrap">
+            <span class="feed-dot dot-amber" id="dot-echo"></span>
+            <h2 class="feed-title">ECHO STREAM</h2>
+          </div>
+          <span id="badge-echo-status" class="feed-badge badge-amber">VIRAL WATCH</span>
+        </div>
+        <div id="feed-echo-list" class="feed-list" aria-live="polite"></div>
+      </section>
+
+      <!-- Center Column: Balance Scale Fulcrum + Algorithm Sliders + Civic Tools -->
+      <section class="center-console active-mobile" id="panel-controls" aria-label="Algorithm Controls">
+        <!-- Balance Scale Fulcrum Visualizer -->
+        <div class="fulcrum-box" id="section-fulcrum">
+          <div class="fulcrum-header">
+            <span class="fulcrum-label-left">WATCH-TIME</span>
+            <span id="fulcrum-status" class="fulcrum-status">BALANCING...</span>
+            <span class="fulcrum-label-right">CIVIC QUALITY</span>
+          </div>
+          <canvas id="fulcrum-canvas" width="420" height="128"></canvas>
+        </div>
+
+        <!-- 3 Algorithm Weight Sliders -->
+        <div class="sliders-box" id="section-sliders">
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="slider-watch" class="slider-label label-amber">WATCH-TIME WEIGHT</label>
+              <span id="val-watch" class="slider-num">65%</span>
+            </div>
+            <input id="slider-watch" class="neon-slider slider-amber" type="range" min="0" max="100" value="65">
+            <div class="slider-hint">Drives fast growth, but high values amplify outrage</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="slider-cred" class="slider-label label-cyan">CREDIBILITY WEIGHT</label>
+              <span id="val-cred" class="slider-num">40%</span>
+            </div>
+            <input id="slider-cred" class="neon-slider slider-cyan" type="range" min="0" max="100" value="40">
+            <div class="slider-hint">Boosts community trust &amp; verified local sources</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="slider-div" class="slider-label label-emerald">VIEWPOINT DIVERSITY</label>
+              <span id="val-div" class="slider-num">35%</span>
+            </div>
+            <input id="slider-div" class="neon-slider slider-emerald" type="range" min="0" max="100" value="35">
+            <div class="slider-hint">Bridges both feeds &amp; breaks filter bubbles</div>
+          </div>
+        </div>
+
+        <!-- Progressive Real-World Civic Tools -->
+        <div class="tools-box" id="section-tools">
+          <div class="tools-header">
+            <span class="tools-title">CIVIC MEDIA WORKFLOWS</span>
+            <span id="tools-hint" class="tools-hint">Unlock across Days 3–5</span>
+          </div>
+          <div class="tools-grid">
+            <button id="tool-audit" class="tool-btn locked" type="button" disabled>
+              <span class="tool-name">SOURCE AUDIT</span>
+              <span class="tool-sub" id="tool-audit-sub">Unlocks Day 3</span>
+            </button>
+            <button id="tool-bridge" class="tool-btn locked" type="button" disabled>
+              <span class="tool-name">TOWN BRIDGE</span>
+              <span class="tool-sub" id="tool-bridge-sub">Unlocks Day 4</span>
+            </button>
+            <button id="tool-report" class="tool-btn locked" type="button" disabled>
+              <span class="tool-name">TRANSPARENCY</span>
+              <span class="tool-sub" id="tool-report-sub">Unlocks Day 5</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Warning Banner (shows when polarization spikes or growth is blocked) -->
+        <div id="alert-banner" class="alert-banner" hidden>
+          <span class="alert-icon">!</span>
+          <span id="alert-text">HIGH POLARIZATION — ECHO CHAMBER FORMING</span>
+        </div>
+      </section>
+
+      <!-- Right Feed: Town Commons -->
+      <section class="feed-panel feed-commons" id="panel-commons" aria-label="Town Commons Feed">
+        <div class="feed-header">
+          <div class="feed-title-wrap">
+            <span class="feed-dot dot-cyan" id="dot-commons"></span>
+            <h2 class="feed-title">TOWN COMMONS</h2>
+          </div>
+          <span id="badge-commons-status" class="feed-badge badge-cyan">CIVIC DIALOGUE</span>
+        </div>
+        <div id="feed-commons-list" class="feed-list" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <!-- Non-overlapping Interactive Tutorial Coach Bar -->
+    <aside id="tutorial-bar" class="tutorial-bar" hidden aria-label="Interactive Tutorial">
+      <img src="assets/sprites/guide_samira.png" alt="Samira Vega" class="guide-avatar-xs">
+      <div class="tutorial-bar-content">
+        <div class="tutorial-bar-head">
+          <span id="tut-step-tag" class="tut-step-tag">TUTORIAL 1/4</span>
+          <strong id="tut-title" class="tut-title">Welcome to Willowbrook!</strong>
+        </div>
+        <p id="tut-body" class="tut-body"></p>
+      </div>
+      <div class="tutorial-bar-actions">
+        <button id="btn-tut-skip" class="btn-secondary btn-sm" type="button">SKIP</button>
+        <button id="btn-tut-next" class="btn-primary btn-sm" type="button">NEXT</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Interactive Tutorial & Concept Explanation Modal -->
+  <div id="edu-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="edu-title">
+    <div class="modal-card modal-edu">
+      <div class="modal-top-tag" id="edu-tag">MEDIA LITERACY CONCEPT</div>
+      <div class="edu-header">
+        <img src="assets/sprites/guide_samira.png" alt="Samira Vega" class="guide-avatar-sm">
+        <div>
+          <h2 id="edu-title" class="modal-title">Welcome to Willowbrook</h2>
+          <div id="edu-subtitle" class="modal-subtitle">Civic-Media Briefing</div>
+        </div>
+      </div>
+      <p id="edu-body" class="modal-body"></p>
+      <div id="edu-tip" class="edu-tip" hidden></div>
+      <div class="modal-actions">
+        <button id="btn-edu-skip" class="btn-secondary" type="button" hidden>SKIP TUTORIAL</button>
+        <button id="btn-edu-next" class="btn-primary" type="button">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fact-Check Spotlight Modal -->
+  <div id="spotlight-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="spot-title">
+    <div class="modal-card modal-spotlight">
+      <div class="modal-top-tag tag-crimson">FACT-CHECK SPOTLIGHT TRIGGERED</div>
+      <h2 id="spot-title" class="modal-title">Viral Misleading Post Detected!</h2>
+      <div class="spot-post-card">
+        <div class="spot-post-meta">
+          <span id="spot-author" class="spot-author">@WillowbrookRumorMill</span>
+          <span class="spot-badge">UNVERIFIED VIRAL</span>
+        </div>
+        <p id="spot-claim" class="spot-claim"></p>
+      </div>
+      <div class="spot-analysis">
+        <div class="spot-analysis-label">WHY IT SPREAD &amp; HOW TO COUNTER IT</div>
+        <p id="spot-reason" class="modal-body"></p>
+      </div>
+      <div class="spot-verified">
+        <div class="spot-verified-label">VERIFIED LOCAL CONTEXT</div>
+        <p id="spot-fact" class="spot-fact"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-spot-action" class="btn-primary btn-cyan" type="button">PUBLISH FACT-CHECK &amp; REBALANCE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Day Complete Summary Modal -->
+  <div id="day-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="day-modal-title">
+    <div class="modal-card modal-day">
+      <div class="modal-top-tag tag-emerald">CIVIC DAY COMPLETE</div>
+      <h2 id="day-modal-title" class="modal-title">Day 1 Summary</h2>
+      <p id="day-modal-summary" class="modal-body"></p>
+      <div class="summary-stats">
+        <div class="stat-chip">
+          <span class="stat-chip-label">TRUST</span>
+          <span id="sum-trust" class="stat-chip-val">70%</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-chip-label">POLARIZATION</span>
+          <span id="sum-pol" class="stat-chip-val">32%</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-chip-label">FEED REACH</span>
+          <span id="sum-reach" class="stat-chip-val">82%</span>
+        </div>
+      </div>
+      <div id="day-unlock-banner" class="edu-tip" hidden></div>
+      <div class="modal-actions">
+        <button id="btn-next-day" class="btn-primary" type="button">START NEXT DAY</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Shutdown Game Over Modal -->
+  <div id="gameover-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="go-title">
+    <div class="modal-card modal-gameover">
+      <div id="go-tag" class="modal-top-tag">SIMULATION COMPLETE</div>
+      <h2 id="go-title" class="modal-title">Willowbrook Civic Report</h2>
+      <p id="go-body" class="modal-body"></p>
+      <div class="summary-stats">
+        <div class="stat-chip">
+          <span class="stat-chip-label">FINAL SCORE</span>
+          <span id="go-score" class="stat-chip-val">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-chip-label">BEST SCORE</span>
+          <span id="go-best" class="stat-chip-val">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-chip-label">CIVIC RANK</span>
+          <span id="go-rank" class="stat-chip-val">A</span>
+        </div>
+      </div>
+      <div class="edu-tip" id="go-takeaway"></div>
+      <div class="modal-actions">
+        <button id="btn-restart" class="btn-primary" type="button">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Literacy Field Guide / Glossary Modal -->
+  <div id="glossary-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="glossary-title">
+    <div class="modal-card modal-glossary">
+      <div class="modal-top-tag">K-12 &amp; FAMILY FIELD GUIDE</div>
+      <h2 id="glossary-title" class="modal-title">Media Literacy Glossary</h2>
+      <div id="glossary-list" class="glossary-list"></div>
+      <div class="modal-actions">
+        <button id="btn-glossary-close" class="btn-primary" type="button">BACK TO CONSOLE</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

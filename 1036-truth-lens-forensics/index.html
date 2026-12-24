@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Truth Lens Forensics</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Live Animated Forensics Backdrop (visible on Title & Game Over) -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- TITLE OVERLAY -->
+  <section id="title-screen" class="overlay-screen active" aria-label="Truth Lens Forensics Title Screen">
+    <div class="title-card">
+      <div class="title-badge">VISUAL VERIFICATION DESK • SHIFT 01</div>
+      <h1 class="game-title">TRUTH LENS <span class="accent-cyan">FORENSICS</span></h1>
+      <p class="title-subtitle">
+        Verify breaking photos and clips before they hit the front page. Spot recycled dates, tricky crops, and AI deepfakes to protect Reader Trust!
+      </p>
+
+      <div class="title-pillars">
+        <div class="pillar-chip"><span class="dot cyan"></span>Date Check</div>
+        <div class="pillar-chip"><span class="dot amber"></span>Widen Frame</div>
+        <div class="pillar-chip"><span class="dot rose"></span>Zoom Loupe</div>
+        <div class="pillar-chip"><span class="dot emerald"></span>2-Outlet Check</div>
+      </div>
+
+      <div class="title-stats" id="title-best-stats" hidden>
+        <span id="title-best-score">Best Score: 0</span>
+        <span class="sep">•</span>
+        <span id="title-shifts-done">Shifts Cleared: 0</span>
+      </div>
+
+      <button id="btn-start-shift" class="btn-primary btn-large" type="button">
+        START VERIFICATION SHIFT
+      </button>
+      <p class="title-hint">Desktop &amp; Touch Ready • K–12 Media Literacy Lab</p>
+    </div>
+  </section>
+
+  <!-- MAIN FORENSICS WORKBENCH -->
+  <div id="game-shell" class="game-shell" hidden>
+    <!-- TOP HUD BAR -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <div class="brand-mark">
+          <span class="lens-icon" aria-hidden="true">◎</span>
+          <span class="brand-text">TRUTH LENS</span>
+        </div>
+        <div class="hud-pill" id="hud-shift-label">SHIFT 01 • CASE 1/5</div>
+      </div>
+
+      <div class="hud-center">
+        <div class="trust-widget" title="Reader Trust drops if you publish unverified or wrong reports">
+          <div class="trust-header">
+            <span class="hud-label">READER TRUST</span>
+            <span class="hud-value" id="hud-trust-value">100%</span>
+          </div>
+          <div class="trust-track">
+            <div class="trust-fill" id="hud-trust-bar" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="quota-widget" title="Publish accurate, verified reports to hit your daily goal">
+          <span class="hud-label">DAILY QUOTA</span>
+          <span class="hud-value accent-emerald" id="hud-quota-value">0 / 4</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-glossary" class="hud-btn" type="button" title="Forensic Field Guide">
+          ? GUIDE
+        </button>
+        <button id="btn-mute" class="hud-btn" type="button" title="Toggle Audio">
+          🔊 ON
+        </button>
+      </div>
+    </header>
+
+    <!-- NON-BLOCKING TUTORIAL BANNER (Case 1 Guided Onboarding) -->
+    <div id="tutorial-banner" class="tutorial-banner" hidden>
+      <div class="tutorial-badge">TUTORIAL</div>
+      <div class="tutorial-copy">
+        <strong id="tutorial-title">Step 1 of 5</strong>
+        <span id="tutorial-text">Welcome to Truth Lens!</span>
+      </div>
+      <button id="btn-skip-tutorial" class="tutorial-skip" type="button">Hide Guide</button>
+    </div>
+
+    <!-- MAIN DESK SPLIT -->
+    <main class="desk-layout">
+      <!-- LEFT / CENTER: EVIDENCE VIEWER -->
+      <section class="evidence-pane" aria-label="Evidence Viewer">
+        <div class="evidence-header">
+          <div class="headline-block">
+            <div class="source-row">
+              <span class="media-badge" id="ev-media-type">PHOTO</span>
+              <span class="source-name" id="ev-source">Source</span>
+              <span class="timestamp-chip" id="ev-timestamp">TODAY • 06:14 AM</span>
+            </div>
+            <h2 class="claimed-headline" id="ev-headline">Loading Case...</h2>
+          </div>
+        </div>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="evidence-canvas"></canvas>
+        </div>
+
+        <div class="evidence-footer">
+          <p class="claimed-caption" id="ev-caption">Caption text...</p>
+          <div class="quick-canvas-controls">
+            <button id="btn-toggle-loupe" class="tool-chip" type="button">
+              🔍 Loupe: OFF
+            </button>
+            <button id="btn-quick-uncrop" class="tool-chip" type="button">
+              ⤢ Widen Frame
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: FORENSIC TOOLKIT & REPORT PANEL -->
+      <aside class="toolkit-pane" aria-label="Forensic Toolkit">
+        <nav class="tool-tabs" role="tablist">
+          <button class="tab-btn active" id="tab-date" data-tab="date" role="tab" type="button">
+            DATE
+          </button>
+          <button class="tab-btn" id="tab-uncrop" data-tab="uncrop" role="tab" type="button">
+            UNCROP
+          </button>
+          <button class="tab-btn" id="tab-inspect" data-tab="inspect" role="tab" type="button">
+            INSPECT
+          </button>
+          <button class="tab-btn" id="tab-outlets" data-tab="outlets" role="tab" type="button">
+            OUTLETS
+          </button>
+          <button class="tab-btn tab-report" id="tab-report" data-tab="report" role="tab" type="button">
+            REPORT
+          </button>
+        </nav>
+
+        <div class="tool-body">
+          <!-- TAB 1: REVERSE-IMAGE DATE CHECK -->
+          <div class="tab-panel active" id="panel-date">
+            <div class="panel-heading">
+              <h3>Reverse-Image Date Check</h3>
+              <p>Scan this media’s visual fingerprint to find when it first appeared online.</p>
+            </div>
+            <button id="btn-run-date" class="btn-action cyan" type="button">
+              RUN REVERSE-IMAGE SCAN
+            </button>
+            <div id="date-result-card" class="result-card" hidden>
+              <div class="result-status" id="date-status-badge">MATCH FOUND</div>
+              <div class="meta-row"><span>First Seen:</span><strong id="date-first-seen">—</strong></div>
+              <div class="meta-row"><span>Original Source:</span><strong id="date-orig-source">—</strong></div>
+              <p class="result-desc" id="date-orig-context"></p>
+              <button id="btn-pin-date" class="btn-pin" type="button">
+                📌 Pin Date Finding to Evidence Board
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 2: WIDEN FRAME (UNCROP) -->
+          <div class="tab-panel" id="panel-uncrop">
+            <div class="panel-heading">
+              <h3>Widen Frame (Uncrop)</h3>
+              <p>Expand cropped borders to check what might have been hidden outside the edges.</p>
+            </div>
+            <button id="btn-run-uncrop" class="btn-action amber" type="button">
+              WIDEN ORIGINAL FRAME
+            </button>
+            <div id="uncrop-result-card" class="result-card" hidden>
+              <div class="result-status" id="uncrop-status-badge">FRAME EXPANDED</div>
+              <p class="result-desc" id="uncrop-summary-text"></p>
+              <button id="btn-pin-uncrop" class="btn-pin" type="button">
+                📌 Pin Frame Context to Evidence Board
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 3: ZOOM LOUPE, ARTIFACTS & METADATA/AUDIO SYNC -->
+          <div class="tab-panel" id="panel-inspect">
+            <div class="panel-heading">
+              <h3>Zoom Loupe &amp; Metadata Lab</h3>
+              <p>Turn on the Loupe to inspect details and tap glowing clues directly on the image.</p>
+            </div>
+
+            <div class="inspect-controls">
+              <button id="btn-panel-loupe" class="btn-action cyan" type="button">
+                ACTIVATE 2.4× ZOOM LOUPE
+              </button>
+              <div class="clue-progress" id="inspect-clue-progress">Visual Clues Tagged: 0 / 1</div>
+            </div>
+
+            <div class="metadata-box">
+              <div class="metadata-title">FILE METADATA &amp; AUDIO-VISUAL SYNC</div>
+              <div class="meta-row"><span>Capture Date:</span><strong id="meta-date">—</strong></div>
+              <div class="meta-row"><span>Camera / Device:</span><strong id="meta-camera">—</strong></div>
+              <div class="meta-row"><span>GPS Location:</span><strong id="meta-gps">—</strong></div>
+              <div class="meta-row"><span>Crop / Aspect:</span><strong id="meta-crop">—</strong></div>
+              <div class="meta-row"><span>Software Tag:</span><strong id="meta-software">—</strong></div>
+              <div class="meta-row"><span>Audio-Visual Sync:</span><strong id="meta-audio">—</strong></div>
+              <p class="meta-note" id="meta-note"></p>
+              <button id="btn-pin-meta" class="btn-pin" type="button">
+                📌 Pin Metadata Finding
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 4: TWO-OUTLET PROVENANCE CHECK -->
+          <div class="tab-panel" id="panel-outlets">
+            <div class="panel-heading">
+              <h3>Two-Outlet Provenance Check</h3>
+              <p>Cross-check this claim with at least <strong>2 independent outlets</strong> before publishing.</p>
+            </div>
+            <div class="outlet-counter" id="outlet-counter">Outlets Verified: 0 / 2 Required</div>
+            <div id="outlet-list" class="outlet-list"></div>
+          </div>
+
+          <!-- TAB 5: PUBLISH FACT-CHECK REPORT -->
+          <div class="tab-panel" id="panel-report">
+            <div class="panel-heading">
+              <h3>Publish Fact-Check Report</h3>
+              <p>Select your verdict based on the pinned clues and independent outlet checks.</p>
+            </div>
+
+            <div class="checklist-row">
+              <span class="check-pill" id="chk-clues">Clues Pinned: 0</span>
+              <span class="check-pill" id="chk-outlets">Outlets: 0/2</span>
+            </div>
+
+            <div class="verdict-group" role="radiogroup" aria-label="Fact-Check Verdict">
+              <button class="verdict-card" data-verdict="authentic" type="button">
+                <span class="v-dot emerald"></span>
+                <span class="v-text">
+                  <strong>Verified Authentic</strong>
+                  <small>Real media from today, confirmed by 2 outlets</small>
+                </span>
+              </button>
+              <button class="verdict-card" data-verdict="misleading" type="button">
+                <span class="v-dot amber"></span>
+                <span class="v-text">
+                  <strong>Misleading / Out of Context</strong>
+                  <small>Real photo recycled from an old date or tricky crop</small>
+                </span>
+              </button>
+              <button class="verdict-card" data-verdict="fabricated" type="button">
+                <span class="v-dot rose"></span>
+                <span class="v-text">
+                  <strong>Fabricated / Synthetic</strong>
+                  <small>AI-generated image or edited deepfake clip</small>
+                </span>
+              </button>
+            </div>
+
+            <button id="btn-publish" class="btn-primary btn-publish" type="button" disabled>
+              PUBLISH FACT-CHECK REPORT
+            </button>
+          </div>
+        </div>
+
+        <!-- EVIDENCE PINBOARD (Always visible at bottom of toolkit) -->
+        <div class="pinboard-tray">
+          <div class="pinboard-header">
+            <span>📌 EVIDENCE PINBOARD</span>
+            <span id="pinboard-count">0 Clues</span>
+          </div>
+          <div class="pinboard-chips" id="pinboard-chips">
+            <span class="pinboard-empty">No clues pinned yet—run a forensic tool!</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- JUST-IN-TIME CONCEPT EXPLANATION MODAL -->
+  <div id="concept-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card concept-card">
+      <div class="modal-badge" id="concept-badge">FORENSIC TOOL</div>
+      <h2 id="concept-title">Tool Name</h2>
+      <div class="concept-section">
+        <div class="concept-label">WHAT IT DOES</div>
+        <p id="concept-what"></p>
+      </div>
+      <div class="concept-section tip">
+        <div class="concept-label">WHY IT MATTERS IN REAL LIFE</div>
+        <p id="concept-tip"></p>
+      </div>
+      <button id="btn-concept-close" class="btn-primary" type="button">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- PUBLISHED FACT-CHECK BREAKDOWN MODAL -->
+  <div id="outcome-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card outcome-card">
+      <div class="stamp-banner" id="outcome-stamp">FACT-CHECK PUBLISHED</div>
+      <h2 id="outcome-title">Report Accurate!</h2>
+      <div class="outcome-metrics">
+        <div class="metric-box">
+          <span>Your Verdict</span>
+          <strong id="outcome-your-verdict">—</strong>
+        </div>
+        <div class="metric-box">
+          <span>Actual Status</span>
+          <strong id="outcome-actual-verdict">—</strong>
+        </div>
+        <div class="metric-box">
+          <span>Reader Trust</span>
+          <strong id="outcome-trust-delta">+0%</strong>
+        </div>
+      </div>
+      <p class="outcome-explanation" id="outcome-explanation"></p>
+      <div class="outcome-takeaway">
+        <strong>REAL-WORLD HABIT:</strong>
+        <span id="outcome-takeaway"></span>
+      </div>
+      <button id="btn-next-case" class="btn-primary" type="button">NEXT BREAKING CASE →</button>
+    </div>
+  </div>
+
+  <!-- FIELD GUIDE / GLOSSARY MODAL -->
+  <div id="glossary-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true">
+    <div class="modal-card glossary-card">
+      <div class="modal-badge">FORENSIC FIELD GUIDE • PLAIN LANGUAGE</div>
+      <h2>How Real Fact-Checkers Verify Media</h2>
+      <div class="glossary-list" id="glossary-list"></div>
+      <button id="btn-glossary-close" class="btn-primary" type="button">BACK TO DESK</button>
+    </div>
+  </div>
+
+  <!-- SHIFT SUMMARY / GAME OVER SCREEN -->
+  <section id="gameover-screen" class="overlay-screen" hidden aria-label="Shift Complete Summary">
+    <div class="title-card summary-card">
+      <div class="title-badge" id="summary-badge">SHIFT 01 COMPLETE</div>
+      <h1 class="game-title" id="summary-title">NEWSROOM TRUST PROTECTED!</h1>
+      <p class="title-subtitle" id="summary-subtitle"></p>
+
+      <div class="summary-grid">
+        <div class="summary-stat">
+          <span>FINAL TRUST</span>
+          <strong id="sum-trust">100%</strong>
+        </div>
+        <div class="summary-stat">
+          <span>DAILY QUOTA</span>
+          <strong id="sum-quota">4 / 4</strong>
+        </div>
+        <div class="summary-stat">
+          <span>SHIFT SCORE</span>
+          <strong id="sum-score">0</strong>
+        </div>
+        <div class="summary-stat">
+          <span>BEST SCORE</span>
+          <strong id="sum-best">0</strong>
+        </div>
+      </div>
+
+      <div class="summary-log" id="summary-log"></div>
+
+      <button id="btn-play-again" class="btn-primary btn-large" type="button">
+        PLAY ANOTHER SHIFT
+      </button>
+    </div>
+  </section>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
