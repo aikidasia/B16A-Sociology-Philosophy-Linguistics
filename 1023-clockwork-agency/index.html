@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Clockwork Agency — Free Will, Determinism &amp; Compatibilism</title>
+  <style>
+    @font-face {
+      font-family: 'Spectral';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #090e1c;
+      --plate: rgba(13, 20, 39, 0.9);
+      --plate-solid: #10182f;
+      --brass: #d4ae64;
+      --brass-bright: #f2d492;
+      --brass-dim: rgba(212, 174, 100, 0.36);
+      --amber: #f5a623;
+      --cyan: #38d9f5;
+      --violet: #b37aff;
+      --crimson: #ff4d5a;
+      --emerald: #4ade80;
+      --text-main: #f5f2e8;
+      --text-muted: #b7c3dc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Full-viewport non-blocking overlay shell */
+    .ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+    }
+
+    .ui-layer.hidden {
+      display: none;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .hud-plate {
+      background: var(--plate);
+      border: 1.5px solid var(--brass-dim);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .level-num {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--brass-bright);
+      text-transform: uppercase;
+    }
+
+    .level-title {
+      font-family: 'Spectral', serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      appearance: none;
+      background: var(--plate);
+      border: 1.5px solid var(--brass-dim);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 12px;
+      min-height: 40px;
+      min-width: 40px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+    }
+
+    .hud-btn:hover, .hud-btn:focus-visible {
+      border-color: var(--brass-bright);
+      background: rgba(24, 35, 64, 0.96);
+      outline: none;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.42;
+      cursor: default;
+      transform: none;
+    }
+
+    .concept-badge {
+      border-color: rgba(56, 217, 245, 0.55);
+      background: rgba(14, 29, 52, 0.92);
+      color: #dff7ff;
+    }
+
+    .concept-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    /* Bottom Objective & Feedback Strip */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .feedback-toast {
+      pointer-events: none;
+      background: rgba(54, 22, 26, 0.94);
+      border: 1.5px solid var(--crimson);
+      color: #ffe3e6;
+      border-radius: 9px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      max-width: min(640px, 94vw);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .feedback-toast.hidden {
+      display: none;
+    }
+
+    .objective-bar {
+      background: var(--plate);
+      border: 1.5px solid var(--brass-dim);
+      border-radius: 11px;
+      padding: 8px 16px;
+      max-width: min(760px, 95vw);
+      text-align: center;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .objective-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .controls-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Title Screen Overlay */
+    .title-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(11, 17, 34, 0.45) 0%, rgba(7, 10, 20, 0.82) 100%);
+      pointer-events: auto;
+      z-index: 20;
+    }
+
+    .title-overlay.hidden {
+      display: none;
+    }
+
+    .title-card {
+      width: min(540px, 94vw);
+      background: linear-gradient(165deg, rgba(18, 27, 52, 0.94), rgba(10, 15, 30, 0.96));
+      border: 2px solid var(--brass);
+      border-radius: 18px;
+      padding: 28px 26px 24px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(212, 174, 100, 0.14);
+    }
+
+    .title-eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .title-heading {
+      font-family: 'Spectral', serif;
+      font-size: clamp(32px, 6vw, 48px);
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.05;
+      color: var(--brass-bright);
+      text-shadow: 0 3px 14px rgba(245, 166, 35, 0.25);
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin: 12px auto 20px;
+      line-height: 1.45;
+      max-width: 440px;
+    }
+
+    .legend-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .primary-cta {
+      appearance: none;
+      background: linear-gradient(180deg, #e7c278 0%, #b88839 100%);
+      color: #11141f;
+      border: 1.5px solid #fff0c2;
+      border-radius: 12px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 13px 28px;
+      min-height: 48px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 166, 35, 0.32);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .primary-cta:hover, .primary-cta:focus-visible {
+      filter: brightness(1.08);
+      outline: none;
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-cta {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-main);
+      border: 1.5px solid var(--brass-dim);
+      border-radius: 10px;
+      font-family: 'Chakra Petch', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 18px;
+      min-height: 44px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .secondary-cta:hover {
+      border-color: var(--brass-bright);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Modals (Explanation Dialogue, Glossary, Level Select, Summary Card) */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.74);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(560px, 95vw);
+      max-height: min(86dvh, 640px);
+      overflow-y: auto;
+      background: linear-gradient(165deg, #16213f 0%, #0e152a 100%);
+      border: 2px solid var(--brass);
+      border-radius: 16px;
+      padding: 22px 22px 20px;
+      box-shadow: 0 22px 58px rgba(0, 0, 0, 0.72);
+    }
+
+    .modal-card.alert-theme {
+      border-color: var(--crimson);
+      box-shadow: 0 22px 58px rgba(255, 77, 90, 0.25);
+    }
+
+    .modal-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-family: 'Spectral', serif;
+      font-size: clamp(22px, 4vw, 28px);
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--brass-bright);
+      line-height: 1.15;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-main);
+      margin: 0 0 14px;
+    }
+
+    .concept-box {
+      background: rgba(8, 13, 27, 0.72);
+      border: 1px solid var(--brass-dim);
+      border-left: 4px solid var(--cyan);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .concept-box-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 5px;
+    }
+
+    .concept-box p {
+      margin: 0 0 6px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .concept-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    .chain-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0 14px;
+    }
+
+    .chain-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1.5px solid var(--brass-dim);
+    }
+
+    .chain-arrow {
+      color: var(--brass-bright);
+      font-weight: 700;
+    }
+
+    .reflection-box {
+      background: rgba(255, 230, 128, 0.07);
+      border: 1px solid rgba(255, 230, 128, 0.35);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #fff3c4;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .level-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .level-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      background: rgba(10, 16, 34, 0.85);
+      border: 1.5px solid var(--brass-dim);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+      cursor: pointer;
+    }
+
+    .level-item:hover:not(:disabled) {
+      border-color: var(--brass-bright);
+      background: rgba(25, 36, 66, 0.92);
+    }
+
+    .level-item.active {
+      border-color: var(--cyan);
+    }
+
+    .level-item:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .level-item-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .level-item-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .level-status {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      white-space: nowrap;
+    }
+
+    .level-status.done {
+      color: var(--emerald);
+      background: rgba(74, 222, 128, 0.14);
+    }
+
+    @media (max-width: 640px) {
+      .hud-plate {
+        padding: 5px 9px;
+        gap: 6px;
+      }
+      .level-title {
+        font-size: 15px;
+      }
+      .hud-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      .objective-bar {
+        padding: 6px 10px;
+      }
+      .objective-text {
+        font-size: 13px;
+      }
+      .controls-hint {
+        display: none;
+      }
+    }
+
+    @media (max-height: 450px) {
+      .ui-layer {
+        padding: 6px 10px;
+      }
+      .hud-plate {
+        padding: 4px 10px;
+      }
+      .level-title {
+        font-size: 15px;
+      }
+      .hud-btn {
+        min-height: 36px;
+        padding: 5px 9px;
+        font-size: 12px;
+      }
+      .objective-bar {
+        padding: 5px 12px;
+      }
+      .objective-text {
+        font-size: 12px;
+      }
+      .controls-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Clockwork Agency Puzzle Board"></canvas>
+
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="title-overlay">
+      <div class="title-card">
+        <div class="title-eyebrow">Philosophy of Mind • Circuit Puzzle</div>
+        <h1 class="title-heading">Clockwork Agency</h1>
+        <p class="title-sub">
+          If every neuron follows physical cause-and-effect laws, do we still have meaningful choice?
+          Route brass clockwork circuits to explore Determinism, Deliberation, and Compatibilism.
+        </p>
+        <div class="legend-row">
+          <span class="legend-pill"><span class="legend-dot" style="background:#f5a623"></span>Genetics</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#38d9f5"></span>Environment</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#b37aff"></span>Habit</span>
+          <span class="legend-pill"><span class="legend-dot" style="background:#ffe680"></span>Reflection</span>
+        </div>
+        <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+          <button id="btn-start" class="primary-cta" type="button">Begin Modeling</button>
+          <button id="btn-continue" class="secondary-cta" type="button" style="display:none;">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gameplay HUD -->
+    <div id="hud-layer" class="ui-layer hidden">
+      <div class="hud-top">
+        <div class="hud-group">
+          <div class="hud-plate">
+            <div>
+              <div id="hud-level-num" class="level-num">Dilemma 1 / 5</div>
+              <div id="hud-level-title" class="level-title">The Domino Chain</div>
+            </div>
+          </div>
+          <button id="btn-concept" class="hud-btn concept-badge" type="button" title="View concept definition">
+            <span id="concept-dot" class="concept-dot"></span>
+            <span id="btn-concept-label">Hard Determinism</span>
+          </button>
+        </div>
+
+        <div class="hud-group">
+          <button id="btn-undo" class="hud-btn" type="button" title="Undo last move (Z)">Undo</button>
+          <button id="btn-reset" class="hud-btn" type="button" title="Reset dilemma (R)">Reset</button>
+          <button id="btn-levels" class="hud-btn" type="button" title="Choose dilemma">Dilemmas</button>
+          <button id="btn-mute" class="hud-btn" type="button" title="Toggle audio (M)">Sound On</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div id="feedback-toast" class="feedback-toast hidden" role="status"></div>
+        <div class="objective-bar">
+          <div id="objective-text" class="objective-text">
+            Tap the glowing brass pipes to rotate them and connect the circuit.
+          </div>
+          <div id="controls-hint" class="controls-hint">
+            Click pipes to rotate • Right-click counter-clockwise • Click Deliberation Gates to switch values
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Backdrop (Explanation, Concept Glossary, Level Select, Level Summary) -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-card" class="modal-card"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

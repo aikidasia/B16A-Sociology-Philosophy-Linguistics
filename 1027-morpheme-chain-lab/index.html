@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Morpheme Chain Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --role-root: #f59e0b;
+      --role-root-dark: #b45309;
+      --role-tense: #0ea5e9;
+      --role-tense-dark: #0369a1;
+      --role-plural: #10b981;
+      --role-plural-dark: #047857;
+      --role-polite: #8b5cf6;
+      --role-polite-dark: #6d28d9;
+      --role-helper: #f43f5e;
+      --role-helper-dark: #be123c;
+      --panel-bg: rgba(255, 251, 242, 0.96);
+      --panel-border: #d9cbb8;
+      --ink-dark: #1e293b;
+      --ink-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1d3540;
+      font-family: 'VarelaRound', system-ui, sans-serif;
+      color: var(--ink-dark);
+    }
+
+    #game-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-root canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-left: 44px; /* Keep clear of host Play button top-left on phones */
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.84);
+      color: #f8fafc;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      line-height: 1.1;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-pill strong {
+      font-family: 'SpaceMono', monospace;
+      color: #fde68a;
+      font-size: 15px;
+    }
+
+    .hud-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, #0f766e, #115e59);
+      color: #ffffff;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 0 #0b4642, 0 6px 14px rgba(0, 0, 0, 0.22);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0b4642;
+    }
+
+    .hud-btn.amber {
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      box-shadow: 0 4px 0 #92400e, 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .hud-btn.violet {
+      background: linear-gradient(180deg, #8b5cf6, #7c3aed);
+      box-shadow: 0 4px 0 #5b21b6, 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .hud-btn.slate {
+      background: rgba(15, 23, 42, 0.86);
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    /* Target Mission Banner */
+    #mission-banner {
+      margin: 6px auto 0;
+      max-width: 780px;
+      width: calc(100% - 12px);
+      background: var(--panel-bg);
+      border: 3px solid #2b4c59;
+      border-radius: 18px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .mission-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .typology-badge {
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #fff;
+      letter-spacing: 0.03em;
+    }
+
+    .typology-badge.isolating { background: #e11d48; }
+    .typology-badge.agglutinative { background: #7c3aed; }
+    .typology-badge.intro { background: #0284c7; }
+
+    .target-sentence {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(20px, 3vw, 28px);
+      color: #0f172a;
+      line-height: 1.15;
+    }
+
+    .gloss-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: 'SpaceMono', monospace;
+      font-size: clamp(13px, 1.8vw, 15px);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 5px 14px;
+      border-radius: 12px;
+      border: 2px solid #334155;
+    }
+
+    .gloss-token {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .gloss-token.filled { color: #ffffff; }
+    .gloss-token.empty {
+      background: rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      border: 1px dashed #64748b;
+    }
+
+    .gloss-token.role-root.filled { background: var(--role-root-dark); }
+    .gloss-token.role-tense.filled { background: var(--role-tense-dark); }
+    .gloss-token.role-plural.filled { background: var(--role-plural-dark); }
+    .gloss-token.role-polite.filled { background: var(--role-polite-dark); }
+    .gloss-token.role-helper.filled { background: var(--role-helper-dark); }
+
+    /* Feedback Toast */
+    #feedback-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 2px solid #fbbf24;
+      border-radius: 14px;
+      padding: 9px 18px;
+      font-size: 14px;
+      max-width: min(560px, 92vw);
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+      z-index: 25;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    /* Tutorial Hint Bar */
+    #tutorial-bar {
+      margin: 4px auto 0;
+      background: linear-gradient(90deg, #fef3c7, #fde68a);
+      border: 2px solid #d97706;
+      color: #78350f;
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      max-width: min(680px, 94vw);
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+    }
+
+    /* Fullscreen Overlay Backdrops (Title & Modals) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(4px);
+    }
+
+    #title-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(15, 23, 42, 0.18), rgba(15, 23, 42, 0.62));
+      backdrop-filter: none;
+    }
+
+    .title-card {
+      background: rgba(255, 251, 242, 0.95);
+      border: 4px solid #1e3a4c;
+      border-radius: 26px;
+      padding: 22px 26px;
+      max-width: 580px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-logo {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 6vw, 48px);
+      line-height: 1.05;
+      color: #0f4c5c;
+      text-shadow: 0 3px 0 #fde68a;
+      margin: 0;
+    }
+
+    .title-sub {
+      font-size: 15px;
+      color: #334155;
+      margin: 0;
+      line-height: 1.4;
+      max-width: 470px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 2px 0;
+    }
+
+    .legend-chip {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.2);
+    }
+
+    .cta-primary {
+      min-height: 50px;
+      padding: 12px 30px;
+      border-radius: 16px;
+      border: 3px solid #78350f;
+      background: linear-gradient(180deg, #fbbf24, #f59e0b);
+      color: #1e293b;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #92400e, 0 10px 24px rgba(245, 158, 11, 0.35);
+      transition: transform 0.1s ease;
+    }
+
+    .cta-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #92400e;
+    }
+
+    /* Dialog Cards (Wizard, Field Notes, Map, Complete) */
+    .modal-card {
+      background: var(--panel-bg);
+      border: 4px solid #1e3a4c;
+      border-radius: 22px;
+      padding: 20px 22px;
+      max-width: 620px;
+      width: 100%;
+      max-height: 86dvh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid #e2d5c3;
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(22px, 3.5vw, 28px);
+      color: #0f4c5c;
+      margin: 0;
+    }
+
+    .wizard-body {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .wizard-avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 18px;
+      background: #e0f2fe;
+      border: 3px solid #0284c7;
+      object-fit: cover;
+      object-position: center 75%;
+      flex-shrink: 0;
+    }
+
+    .wizard-copy {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #1e293b;
+      margin: 0;
+    }
+
+    .example-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: 'SpaceMono', monospace;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .example-note {
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* Field Notes & Map Lists */
+    .note-card, .region-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .note-card.locked {
+      background: #f8fafc;
+      border-style: dashed;
+    }
+
+    .note-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mission-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .mission-chip-btn {
+      min-height: 48px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: 'VarelaRound', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mission-chip-btn.done {
+      background: #ecfdf5;
+      border-color: #10b981;
+    }
+
+    .mission-chip-btn.current {
+      background: #fef3c7;
+      border-color: #f59e0b;
+    }
+
+    .mission-chip-btn:disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    /* Compact Phone Landscape Adjustments */
+    @media (max-height: 440px) {
+      #hud-top { gap: 4px; }
+      .hud-pill { padding: 4px 8px; font-size: 12px; }
+      .hud-btn { min-height: 36px; min-width: 36px; padding: 4px 10px; font-size: 12px; }
+      #mission-banner { padding: 6px 12px; gap: 3px; }
+      .target-sentence { font-size: 18px; }
+      .gloss-strip { font-size: 12px; padding: 3px 10px; }
+      #tutorial-bar { padding: 4px 10px; font-size: 12px; }
+      .title-card { padding: 14px 18px; gap: 8px; }
+      .title-logo { font-size: 28px; }
+    }
+
+    @media (max-width: 520px) {
+      .wizard-body { flex-direction: column; align-items: center; text-align: center; }
+      .hud-btn .btn-label-hide-xs { display: none; }
+      #hud-top { gap: 5px; padding-left: 40px; }
+      .hud-group { gap: 5px; }
+      .hud-pill { padding: 4px 8px; font-size: 12px; }
+      .hud-btn { min-height: 40px; min-width: 40px; padding: 6px 9px; font-size: 13px; }
+      #mission-banner { padding: 8px 10px; gap: 4px; }
+      .target-sentence { font-size: 19px; }
+      #tutorial-bar { padding: 5px 10px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root"></div>
+
+  <div id="ui-layer">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <button id="btn-map" class="hud-btn interactive" aria-label="Fieldwork Map">
+          🗺️ <span id="hud-region-label">Lab 1/10</span>
+        </button>
+        <div class="hud-pill" id="hud-moves-pill">
+          Moves <strong id="hud-moves">5</strong>
+        </div>
+        <div class="hud-pill" id="hud-lp-pill">
+          ✨ LP <strong id="hud-lp">20</strong>
+        </div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-hint" class="hud-btn amber interactive" title="Spend 10 LP for a smart hint">
+          💡 <span class="btn-label-hide-xs">Hint (10)</span>
+        </button>
+        <button id="btn-notes" class="hud-btn violet interactive" title="Open Field Notes">
+          📓 <span class="btn-label-hide-xs">Field Notes</span>
+        </button>
+        <button id="btn-mute" class="hud-btn slate interactive" aria-label="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <!-- Mission Prompt + Live Leipzig Gloss -->
+    <div id="mission-header-wrap" class="hidden">
+      <div id="mission-banner">
+        <div class="mission-meta-row">
+          <span id="badge-typology" class="typology-badge intro">WORKBENCH</span>
+          <span id="badge-language" style="font-size:13px;font-weight:700;color:#475569;">English Roots &amp; Affixes</span>
+        </div>
+        <div id="target-sentence" class="target-sentence">"the cats"</div>
+        <div id="gloss-strip" class="gloss-strip" aria-live="polite"></div>
+      </div>
+      <div id="tutorial-bar" class="hidden"></div>
+    </div>
+
+    <!-- Spacer so bottom stays open for Phaser tile tray -->
+    <div style="flex:1"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="feedback-toast" class="hidden"></div>
+
+  <!-- Title Overlay (Over Live Animated Studio Canvas) -->
+  <div id="title-overlay" class="overlay-backdrop interactive">
+    <div class="title-card">
+      <img src="assets/sprites/linguist_mascot.png" alt="Field Morphologist" style="width:96px;height:96px;object-fit:cover;object-position:center 76%;border-radius:20px;background:#e0f2fe;border:3px solid #0284c7;">
+      <h1 class="title-logo">Morpheme Chain Lab</h1>
+      <p class="title-sub">
+        Step into the shoes of a <strong>field morphologist</strong>! Snap color-coded word Lego pieces to decode how world languages pack grammar—from <strong>Isolating</strong> helper words to <strong>Agglutinative</strong> meaning chains.
+      </p>
+      <div class="legend-row">
+        <span class="legend-chip" style="background:var(--role-root-dark)">Root</span>
+        <span class="legend-chip" style="background:var(--role-tense-dark)">Tense / Prefix</span>
+        <span class="legend-chip" style="background:var(--role-plural-dark)">Plural</span>
+        <span class="legend-chip" style="background:var(--role-polite-dark)">Polite</span>
+        <span class="legend-chip" style="background:var(--role-helper-dark)">Helper Word</span>
+      </div>
+      <button id="btn-start" class="cta-primary">Start Fieldwork</button>
+    </div>
+  </div>
+
+  <!-- Explanation Wizard Modal -->
+  <div id="wizard-overlay" class="overlay-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="wizard-title" class="modal-title">New Concept!</h2>
+        <span id="wizard-badge" class="typology-badge intro">LINGUISTICS 101</span>
+      </div>
+      <div class="wizard-body">
+        <img src="assets/sprites/linguist_mascot.png" alt="Guide" class="wizard-avatar">
+        <p id="wizard-desc" class="wizard-copy"></p>
+      </div>
+      <div id="wizard-example" class="example-box"></div>
+      <div class="modal-actions">
+        <button id="btn-wizard-ok" class="cta-primary" style="font-size:18px;min-height:44px;padding:8px 22px;">Got It!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Field Notes Modal -->
+  <div id="notes-overlay" class="overlay-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">📓 Field Notes Logbook</h2>
+        <button id="btn-notes-close" class="hud-btn slate" style="min-height:38px;padding:6px 12px;">Close</button>
+      </div>
+      <p style="margin:0;font-size:14px;color:#475569;">
+        Spend <strong>Linguistic Points (LP)</strong> to unlock morphology rule cards and gloss examples whenever you get stuck. You currently have <strong id="notes-lp-count" style="color:#b45309;">0 LP</strong>.
+      </p>
+      <div id="notes-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Region & Mission Map Modal -->
+  <div id="map-overlay" class="overlay-backdrop interactive hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">🗺️ Fieldwork Expeditions</h2>
+        <button id="btn-map-close" class="hud-btn slate" style="min-height:38px;padding:6px 12px;">Close</button>
+      </div>
+      <div id="map-regions-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Mission Complete / Retry Modal -->
+  <div id="result-overlay" class="overlay-backdrop interactive hidden">
+    <div class="modal-card" style="text-align:center;">
+      <h2 id="result-title" class="modal-title">Chain Decoded!</h2>
+      <div id="result-word-display" class="example-box" style="align-items:center;"></div>
+      <p id="result-takeaway" class="wizard-copy" style="text-align:left;background:#fff;padding:12px;border-radius:12px;border:2px solid #e2d5c3;"></p>
+      <div id="result-reward" style="font-family:'SpaceMono',monospace;font-size:15px;color:#047857;font-weight:700;"></div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="btn-result-secondary" class="hud-btn slate">Replay</button>
+        <button id="btn-result-primary" class="cta-primary" style="font-size:19px;min-height:46px;padding:10px 24px;">Next Mission →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

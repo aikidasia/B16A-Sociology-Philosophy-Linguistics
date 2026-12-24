@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Subtext Sleuth — Pragmatics &amp; Grice's Maxims</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="game-container" aria-label="Subtext Sleuth comic stage"></div>
+
+  <div id="ui-root" class="ui-root">
+    <!-- Top HUD (visible during gameplay) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Game status">
+      <div class="hud-left">
+        <button id="btn-cases" class="hud-pill hud-btn" type="button" title="Case Log">
+          <span class="hud-icon">📋</span>
+          <span id="hud-case-label">Case 1/10</span>
+        </button>
+        <div class="hud-pill rank-pill" id="hud-rank-pill">
+          <span class="rank-star">★</span>
+          <span id="hud-rank-label">Cafeteria Listener</span>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-pill score-pill">
+          <span id="hud-score">0 pts</span>
+          <span id="hud-streak" class="streak-tag hidden">🔥 0</span>
+        </div>
+        <button id="btn-guide" class="hud-pill hud-btn" type="button" title="Maxim Field Guide (H)">
+          <span class="hud-icon">📖</span>
+          <span class="hud-btn-text">Guide</span>
+        </button>
+        <button id="btn-mute" class="hud-pill hud-btn icon-only" type="button" aria-label="Toggle sound" title="Toggle Sound (M)">
+          <span id="mute-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Title Overlay -->
+    <section id="title-overlay" class="overlay-screen" aria-label="Title screen">
+      <div class="title-card comic-panel">
+        <div class="title-eyebrow">PRAGMATICS DETECTIVE DESK</div>
+        <h1 class="title-logo">SUBTEXT SLEUTH</h1>
+        <p class="title-tagline">
+          Read between the lines! Master <strong>Grice's 4 Maxims</strong> and uncover what people <em>really</em> mean in everyday conversation.
+        </p>
+        <div class="title-maxim-badges" aria-hidden="true">
+          <span class="mini-badge maxim-quantity">QUANTITY</span>
+          <span class="mini-badge maxim-quality">QUALITY</span>
+          <span class="mini-badge maxim-relation">RELATION</span>
+          <span class="mini-badge maxim-manner">MANNER</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="comic-btn primary-btn" type="button" disabled>
+            Loading Stage...
+          </button>
+          <button id="btn-continue" class="comic-btn secondary-btn hidden" type="button">
+            Continue Case
+          </button>
+          <button id="btn-title-guide" class="comic-btn ghost-btn" type="button">
+            📖 Maxim Guide
+          </button>
+        </div>
+        <div class="title-meta-row">
+          <span class="title-audience">For K–12 Students &amp; Parents • Everyday Life Skills</span>
+          <button id="btn-title-mute" class="mini-mute-btn" type="button" aria-label="Toggle sound">🔊 Sound On</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Gameplay Layer: Speech Bubbles + Evidence Desk -->
+    <main id="play-layer" class="play-layer hidden" aria-label="Dialogue and Evidence Desk">
+      <!-- Speech Bubbles sitting over the upper/mid character area -->
+      <div id="speech-stage" class="speech-stage">
+        <div id="bubble-setup" class="speech-bubble bubble-left hidden">
+          <div class="bubble-speaker" id="bubble-setup-name">Speaker</div>
+          <div class="bubble-text" id="bubble-setup-text"></div>
+        </div>
+        <div id="bubble-target" class="speech-bubble bubble-right literal-focus hidden">
+          <div class="bubble-header-row">
+            <span class="bubble-speaker" id="bubble-target-name">Speaker</span>
+            <span class="literal-tag">LITERAL WORDS</span>
+          </div>
+          <div class="bubble-text" id="bubble-target-text"></div>
+        </div>
+      </div>
+
+      <!-- Courtroom Evidence Desk Panel (Bottom) -->
+      <section id="evidence-desk" class="evidence-desk" aria-label="Evidence Desk">
+        <div class="desk-header">
+          <div class="desk-title-group">
+            <span id="desk-step-badge" class="step-badge">STEP 1 OF 2</span>
+            <h2 id="desk-prompt" class="desk-prompt">Which maxim is being bent?</h2>
+          </div>
+          <div class="desk-header-actions">
+            <span id="desk-stamped-maxim" class="stamped-badge hidden"></span>
+            <button id="btn-hint" class="clue-btn" type="button">💡 Hint</button>
+          </div>
+        </div>
+
+        <div id="desk-hint-box" class="hint-banner hidden" role="status"></div>
+        <div id="desk-feedback" class="feedback-banner hidden" role="alert"></div>
+
+        <!-- Step 1: Maxim Stamps Grid -->
+        <div id="maxim-grid" class="maxim-grid hidden"></div>
+
+        <!-- Step 2: Subtext Decode Choices -->
+        <div id="subtext-grid" class="subtext-grid hidden"></div>
+
+        <!-- Step 3: Comic Replay (Literal vs. Intended) + Real-Life Tip -->
+        <div id="replay-panel" class="replay-panel hidden">
+          <div class="dual-compare">
+            <div class="compare-card literal-card">
+              <div class="compare-label">💬 LITERAL (What they said)</div>
+              <div id="replay-literal" class="compare-body"></div>
+            </div>
+            <div class="compare-arrow" aria-hidden="true">➜</div>
+            <div class="compare-card intended-card">
+              <div class="compare-label">✨ INTENDED (What they meant!)</div>
+              <div id="replay-intended" class="compare-body"></div>
+            </div>
+          </div>
+          <div class="tip-row">
+            <div class="real-life-tip">
+              <span class="tip-badge">🌟 REAL-LIFE TIP</span>
+              <span id="replay-tip-text"></span>
+            </div>
+            <button id="btn-next-case" class="comic-btn primary-btn compact-btn" type="button">
+              Next Case ➜
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Concept Explanation / Tutorial / Rank-Up Modal -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card comic-panel">
+        <div id="modal-eyebrow" class="modal-eyebrow">NEW CONCEPT</div>
+        <h2 id="modal-title" class="modal-title">Grice's Maxim</h2>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <!-- Maxim Field Guide Drawer / Modal -->
+    <div id="guide-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="modal-card comic-panel guide-card">
+        <div class="guide-header">
+          <div>
+            <div class="modal-eyebrow">DETECTIVE HANDBOOK</div>
+            <h2 id="guide-title" class="modal-title">Grice's 4 Maxims</h2>
+          </div>
+          <button id="btn-close-guide" class="comic-btn ghost-btn compact-btn" type="button">✕ Close</button>
+        </div>
+        <p class="guide-intro">
+          In 1975, philosopher Paul Grice noticed that people usually follow 4 unspoken rules to help each other understand. When someone <strong>bends</strong> a rule on purpose, they're sending a hidden clue (called <em>conversational implicature</em>)!
+        </p>
+        <div id="guide-list" class="guide-list"></div>
+      </div>
+    </div>
+
+    <!-- Case Log / Replay Modal -->
+    <div id="cases-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cases-title">
+      <div class="modal-card comic-panel guide-card">
+        <div class="guide-header">
+          <div>
+            <div class="modal-eyebrow">CASE FILES</div>
+            <h2 id="cases-title" class="modal-title">Investigation Log</h2>
+          </div>
+          <button id="btn-close-cases" class="comic-btn ghost-btn compact-btn" type="button">✕ Close</button>
+        </div>
+        <div id="cases-list" class="cases-list"></div>
+        <div class="modal-actions">
+          <button id="btn-replay-tutorial" class="comic-btn secondary-btn compact-btn" type="button">↺ Replay Tutorial</button>
+          <button id="btn-reset-progress" class="comic-btn ghost-btn compact-btn" type="button">Reset Progress</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

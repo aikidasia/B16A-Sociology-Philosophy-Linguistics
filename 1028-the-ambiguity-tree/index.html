@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>The Ambiguity Tree</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD Bar (Visible in gameplay) -->
+    <header id="hud-bar" class="hud-bar hidden" aria-label="Game status">
+      <div class="hud-left">
+        <div class="level-pill" id="hud-level-pill">
+          <span class="pill-tag" id="hud-level-num">LVL 1/6</span>
+          <span class="pill-title" id="hud-level-title">The Starry Telescope</span>
+        </div>
+        <div class="score-pill" title="Syntax Score">
+          <span class="score-icon">★</span>
+          <span id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div id="timer-box" class="timer-box" title="Solve before time runs out for a Bonus Hint!">
+          <div class="timer-label-row">
+            <span id="timer-label" class="timer-label">BONUS HINT</span>
+            <span id="timer-value" class="timer-value">0:45</span>
+          </div>
+          <div class="timer-track">
+            <div id="timer-fill" class="timer-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-hint" class="hud-btn btn-amber" type="button" title="Get a plain-English hint">
+          <span class="btn-icon">💡</span>
+          <span class="btn-text">Hint</span>
+          <span id="hud-hint-count" class="badge">2</span>
+        </button>
+        <button id="btn-stickers" class="hud-btn btn-violet" type="button" title="Open Sticker Book">
+          <span class="btn-icon">🏷️</span>
+          <span class="btn-text">Stickers</span>
+          <span id="hud-sticker-count" class="badge">0/6</span>
+        </button>
+        <button id="btn-glossary" class="hud-btn btn-sky" type="button" title="Linguist's Field Guide">
+          <span class="btn-icon">📖</span>
+          <span class="btn-text">Guide</span>
+        </button>
+        <button id="btn-mute" class="hud-btn btn-icon-only" type="button" aria-label="Toggle sound" title="Mute / Unmute">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Play Area (Live during both Title Preview & Gameplay) -->
+    <main id="play-area" class="play-area">
+      <!-- Left Column: Live Cartoon Scene + Target Prompt -->
+      <section class="scene-column" aria-label="Live cartoon interpretation">
+        <!-- Sentence Banner -->
+        <div class="sentence-card" id="sentence-card">
+          <div class="sentence-eyebrow">AMBIGUOUS SENTENCE</div>
+          <h2 id="sentence-text" class="sentence-text">I saw the astronomer with the telescope.</h2>
+        </div>
+
+        <!-- Goal Prompt Banner -->
+        <div id="goal-card" class="goal-card">
+          <div class="goal-header">
+            <span id="goal-step-pill" class="goal-step-pill">GOAL 1 OF 2</span>
+            <div class="goal-dots" id="goal-dots">
+              <span class="goal-dot" id="dot-vp" data-target="VP">VP</span>
+              <span class="goal-dot" id="dot-np" data-target="NP">NP</span>
+            </div>
+          </div>
+          <div id="goal-title" class="goal-title">Meaning 1: YOU have the telescope!</div>
+          <p id="goal-question" class="goal-question">Build the tree where YOU used the telescope to see the astronomer.</p>
+        </div>
+
+        <!-- Live Flipping Cartoon Stage -->
+        <div class="cartoon-stage" id="cartoon-stage">
+          <div id="cartoon-card" class="cartoon-card">
+            <img id="cartoon-img" class="cartoon-img" src="assets/scenes/l1_vp.png" alt="Cartoon interpretation scene">
+            <div id="cartoon-unattached-veil" class="cartoon-veil hidden">
+              <div class="veil-badge">? TWO MEANINGS HIDDEN ?</div>
+              <p>Attach the amber branch to <strong>VP</strong> or <strong>NP</strong> to reveal the scene!</p>
+            </div>
+            <div id="cartoon-tag-badge" class="cartoon-tag-badge tag-vp">VP MEANING</div>
+          </div>
+          <div id="cartoon-caption-bar" class="cartoon-caption-bar">
+            <span id="cartoon-caption">VP Branch: I used a brass telescope to spot the astronomer!</span>
+          </div>
+        </div>
+
+        <!-- Inline Hint Toast -->
+        <div id="hint-banner" class="hint-banner hidden" role="status">
+          <span class="hint-icon">💡</span>
+          <span id="hint-text">Ask: HOW did I see? Actions live in the teal Verb Phrase (VP)!</span>
+          <button id="btn-close-hint" class="mini-close" type="button" aria-label="Close hint">✕</button>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Syntax Tree Board -->
+      <section class="tree-column" aria-label="Syntax tree puzzle board">
+        <div class="tree-board-header">
+          <span class="board-label">SYNTAX TREE BOARD</span>
+          <div class="quick-attach-bar" role="group" aria-label="Quick attach buttons">
+            <button id="btn-attach-vp" class="quick-btn quick-vp" type="button">
+              Attach to <strong>VP</strong>
+            </button>
+            <button id="btn-attach-np" class="quick-btn quick-np" type="button">
+              Attach to <strong>NP</strong>
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Tutorial Banner above canvas so tree nodes are never occluded -->
+        <div id="tutorial-card" class="tutorial-card hidden" role="dialog" aria-live="polite">
+          <div class="tutorial-content">
+            <span class="tutorial-badge" id="tutorial-step-badge">TUTORIAL 1/4</span>
+            <p id="tutorial-text" class="tutorial-text"></p>
+          </div>
+          <div class="tutorial-actions">
+            <button id="btn-tutorial-skip" class="btn-ghost-sm" type="button">Skip</button>
+            <button id="btn-tutorial-next" class="btn-primary-sm" type="button">Got it!</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="tree-canvas"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <!-- Title Screen Overlay (Sits over the live animated tree & cartoon!) -->
+    <div id="title-overlay" class="title-overlay">
+      <div class="title-card">
+        <div class="title-ribbon">K–12 LINGUISTICS PUZZLE</div>
+        <h1 class="game-title">The Ambiguity Tree</h1>
+        <p class="game-subtitle">
+          One sentence, two wild meanings! Drag phrase branches onto <strong>VP</strong> or <strong>NP</strong> and watch the cartoon flip live.
+        </p>
+        <div class="title-features">
+          <span class="feat-chip">🌳 6 Classic Puzzles</span>
+          <span class="feat-chip">🎨 Live Cartoon Flips</span>
+          <span class="feat-chip">🏷️ 6 Collectible Stickers</span>
+        </div>
+        <div class="title-actions">
+          <button id="btn-start" class="btn-start" type="button">Play &amp; Untangle!</button>
+        </div>
+        <p id="title-controls-note" class="controls-note">Drag branches or tap VP / NP nodes • Keyboard 1 &amp; 2 supported</p>
+      </div>
+    </div>
+
+    <!-- Concept Explanation Pop-up Modal -->
+    <div id="concept-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card concept-card">
+        <div class="modal-eyebrow" id="concept-tag">BIG IDEA</div>
+        <h3 class="modal-title" id="concept-title">Structural Ambiguity</h3>
+        <p class="concept-def" id="concept-def"></p>
+        <div class="concept-box">
+          <div class="concept-box-label">EXAMPLE</div>
+          <p id="concept-example"></p>
+        </div>
+        <div class="concept-box tip-box">
+          <div class="concept-box-label">REAL-WORLD CONNECTION</div>
+          <p id="concept-tip"></p>
+        </div>
+        <button id="btn-concept-ok" class="btn-primary" type="button">Awesome, Got It!</button>
+      </div>
+    </div>
+
+    <!-- Level Complete + Sticker Reward + Real-World Rewrite Modal -->
+    <div id="complete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card complete-card">
+        <div class="complete-ribbon" id="complete-ribbon">LEVEL UNTANGLED!</div>
+        <h3 class="modal-title" id="complete-title">Both Meanings Unlocked!</h3>
+        <div class="sticker-award-row">
+          <img id="complete-sticker-img" class="award-sticker-img" src="assets/stickers/s1_telescope.png" alt="Earned Sticker">
+          <div class="sticker-award-info">
+            <div class="award-eyebrow">STICKER EARNED</div>
+            <div class="award-name" id="complete-sticker-name">Starry Telescope</div>
+            <div class="award-sub" id="complete-sticker-sub">Untangled your first PP branch!</div>
+            <div class="award-bonus" id="complete-bonus-badge">+1 Bonus Hint Earned!</div>
+          </div>
+        </div>
+        <div class="rewrite-panel">
+          <div class="rewrite-eyebrow">SYNTACTICIAN'S REAL-WORLD FIX</div>
+          <p class="rewrite-context" id="complete-context"></p>
+          <div class="rewrite-pair">
+            <div class="rewrite-chip chip-vp"><strong>VP Clear Rewrite:</strong> <span id="rewrite-vp"></span></div>
+            <div class="rewrite-chip chip-np"><strong>NP Clear Rewrite:</strong> <span id="rewrite-np"></span></div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-complete-stickers" class="btn-secondary" type="button">Sticker Book</button>
+          <button id="btn-next-level" class="btn-primary" type="button">Next Puzzle →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticker Book & Level Select Drawer Modal -->
+    <div id="sticker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card drawer-card">
+        <div class="drawer-header">
+          <div>
+            <div class="modal-eyebrow">COLLECTION &amp; LEVELS</div>
+            <h3 class="modal-title">Linguist's Sticker Book</h3>
+          </div>
+          <button id="btn-close-stickers" class="icon-close-btn" type="button" aria-label="Close Sticker Book">✕</button>
+        </div>
+        <div id="sticker-grid" class="sticker-grid"></div>
+      </div>
+    </div>
+
+    <!-- Field Guide / Concepts Glossary Modal -->
+    <div id="glossary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card drawer-card">
+        <div class="drawer-header">
+          <div>
+            <div class="modal-eyebrow">PLAIN-ENGLISH TERMS</div>
+            <h3 class="modal-title">Linguist's Field Guide</h3>
+          </div>
+          <button id="btn-close-glossary" class="icon-close-btn" type="button" aria-label="Close Field Guide">✕</button>
+        </div>
+        <div id="glossary-list" class="glossary-list"></div>
+      </div>
+    </div>
+
+    <!-- All Levels Completed Victory Overlay -->
+    <div id="victory-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card complete-card">
+        <div class="complete-ribbon">MASTER SYNTACTICIAN!</div>
+        <h3 class="modal-title">All 6 Ambiguity Trees Untangled!</h3>
+        <p class="concept-def">
+          You unlocked every dual-meaning cartoon, earned all 6 collectible stickers, and mastered how Phrase-Structure Trees shape human language!
+        </p>
+        <div id="victory-sticker-strip" class="victory-sticker-strip"></div>
+        <div class="victory-score-row">
+          <span>Final Score: <strong id="victory-score">0</strong></span>
+          <span>Stickers: <strong id="victory-stickers">6/6</strong></span>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-victory-book" class="btn-secondary" type="button">View Sticker Book</button>
+          <button id="btn-play-again" class="btn-primary" type="button">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
