@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Blindspot Trials — Selective Attention &amp; Inattentional Blindness Studio</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Space Mono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b1019;
+      --bg-panel: rgba(15, 20, 30, 0.9);
+      --bg-card: rgba(22, 29, 43, 0.94);
+      --border-subtle: rgba(148, 163, 184, 0.22);
+      --border-cyan: rgba(34, 211, 238, 0.55);
+      --border-amber: rgba(245, 158, 11, 0.65);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --coral: #fb7185;
+      --emerald: #34d399;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --font-ui: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Space Mono', ui-monospace, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top))
+               max(14px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom))
+               max(14px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD Bar */
+    #hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      z-index: 25;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 12px;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-pill.cyan {
+      border-color: var(--border-cyan);
+    }
+
+    .hud-pill.amber {
+      border-color: var(--border-amber);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.25);
+    }
+
+    .hud-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .hud-value {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.1;
+    }
+
+    .hud-value.cyan { color: var(--cyan); }
+    .hud-value.amber { color: var(--amber); }
+    .hud-value.emerald { color: var(--emerald); }
+
+    .hud-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .progress-track {
+      width: 84px;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06b6d4, #22d3ee);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.15);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Switch-Cost Stopwatch Widget */
+    #stopwatch-pill {
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #stopwatch-pill.active-penalty {
+      border-color: var(--coral);
+      background: rgba(127, 29, 29, 0.55);
+      box-shadow: 0 0 22px rgba(251, 113, 133, 0.45);
+      animation: pulse-alert 0.7s infinite alternate;
+    }
+
+    @keyframes pulse-alert {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    /* Tutorial Banner */
+    #tutorial-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(600px, calc(100vw - 28px));
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 24px rgba(34, 211, 238, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 26;
+    }
+
+    .tut-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: #0b1019;
+      background: var(--cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .tut-text {
+      font-size: 15px;
+      line-height: 1.35;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    /* Bottom Action Bar */
+    #hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      padding-bottom: 4px;
+      z-index: 25;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      min-height: 50px;
+      min-width: 164px;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.85), rgba(15, 23, 42, 0.92));
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(34, 211, 238, 0.25);
+      transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .action-btn:hover, .action-btn:focus-visible {
+      background: linear-gradient(180deg, rgba(6, 182, 212, 0.92), rgba(14, 116, 144, 0.95));
+      box-shadow: 0 0 26px rgba(34, 211, 238, 0.5);
+      outline: none;
+    }
+
+    .action-btn:active {
+      transform: scale(0.95);
+    }
+
+    .action-btn.anomaly {
+      border-color: var(--amber);
+      background: linear-gradient(180deg, rgba(180, 83, 9, 0.85), rgba(22, 29, 43, 0.92));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(245, 158, 11, 0.28);
+    }
+
+    .action-btn.anomaly:hover, .action-btn.anomaly:focus-visible {
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.95), rgba(146, 64, 14, 0.95));
+    }
+
+    .key-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(11, 16, 25, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #e2e8f0;
+    }
+
+    .hint-strip {
+      width: 100%;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+      margin-top: 2px;
+    }
+
+    /* Flashing Notification Ping Window */
+    #ping-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .ping-window {
+      position: absolute;
+      width: min(320px, calc(100vw - 32px));
+      background: rgba(24, 18, 30, 0.96);
+      border: 2px solid var(--amber);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 32px rgba(245, 158, 11, 0.45);
+      pointer-events: auto;
+      animation: ping-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1), ping-flash 0.65s infinite alternate;
+    }
+
+    @keyframes ping-pop {
+      from { transform: scale(0.84) translateY(-10px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    @keyframes ping-flash {
+      from { border-color: #f59e0b; box-shadow: 0 16px 40px rgba(0,0,0,0.7), 0 0 24px rgba(245, 158, 11, 0.4); }
+      to { border-color: #fb7185; box-shadow: 0 16px 40px rgba(0,0,0,0.7), 0 0 34px rgba(251, 113, 133, 0.65); }
+    }
+
+    .ping-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .ping-app {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ping-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--coral);
+      display: inline-block;
+    }
+
+    .ping-timer {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--coral);
+    }
+
+    .ping-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0 0 4px 0;
+    }
+
+    .ping-body {
+      font-size: 14px;
+      color: #cbd5e1;
+      margin: 0 0 12px 0;
+      line-height: 1.35;
+    }
+
+    .ping-dismiss-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(90deg, #f59e0b, #fb7185);
+      color: #0b1019;
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .ping-dismiss-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Fullscreen Modal Backdrop (Title, Concept Popup, Lab Audit) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(15, 23, 42, 0.55), rgba(8, 12, 20, 0.86));
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top))
+               max(16px, env(safe-area-inset-right))
+               max(16px, env(safe-area-inset-bottom))
+               max(16px, env(safe-area-inset-left));
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: min(580px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-cyan);
+      border-radius: 18px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 40px rgba(34, 211, 238, 0.16);
+    }
+
+    .modal-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin: 0 0 6px 0;
+    }
+
+    .modal-title {
+      font-size: clamp(26px, 4.5vw, 38px);
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 0 0 10px 0;
+      color: #ffffff;
+    }
+
+    .modal-subtitle {
+      font-size: 15px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      margin: 0 0 18px 0;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      flex: 1 1 180px;
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, #06b6d4, #22d3ee);
+      color: #09101a;
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      filter: brightness(1.1);
+      outline: none;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      flex: 0 1 auto;
+      min-height: 48px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover, .btn-secondary:focus-visible {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      outline: none;
+    }
+
+    /* Concept Callout Box */
+    .concept-example {
+      background: rgba(15, 23, 42, 0.85);
+      border-left: 3px solid var(--amber);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      margin: 12px 0;
+    }
+
+    .concept-example strong {
+      color: var(--amber);
+    }
+
+    /* Audit Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .metric-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .metric-box.highlight-cyan { border-color: var(--border-cyan); }
+    .metric-box.highlight-amber { border-color: var(--border-amber); }
+
+    .metric-k {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-v {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .metric-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Bar Chart Comparison */
+    .rt-compare {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+
+    .rt-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0;
+    }
+
+    .rt-label {
+      width: 112px;
+      font-size: 13px;
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .rt-bar-track {
+      flex: 1;
+      height: 14px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .rt-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    .rt-bar-fill.cyan { background: linear-gradient(90deg, #06b6d4, #22d3ee); }
+    .rt-bar-fill.amber { background: linear-gradient(90deg, #f59e0b, #fb7185); }
+
+    .rt-val {
+      width: 68px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    /* Gorilla Cameo Reveal Box */
+    .anomaly-reveal {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-amber);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 12px 0;
+    }
+
+    .anomaly-reveal.spotted {
+      border-color: var(--emerald);
+    }
+
+    .anomaly-reveal img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      flex-shrink: 0;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.2), transparent 70%);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .takeaway-box {
+      background: rgba(34, 211, 238, 0.09);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.48;
+      color: #e2e8f0;
+    }
+
+    .takeaway-box strong {
+      color: var(--cyan);
+    }
+
+    .title-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .title-badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+    }
+
+    .title-badge.amber {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--amber);
+    }
+
+    /* Responsive tweaks for compact phones & landscape phones */
+    @media (max-width: 640px), (max-height: 480px) {
+      .modal-card {
+        padding: 16px 18px;
+      }
+      .hud-pill {
+        padding: 5px 9px;
+      }
+      .hud-value {
+        font-size: 14px;
+      }
+      .action-btn {
+        min-height: 46px;
+        min-width: 136px;
+        font-size: 14px;
+        padding: 8px 14px;
+      }
+      #tutorial-banner {
+        top: 64px;
+        padding: 10px 12px;
+      }
+      .tut-text {
+        font-size: 13.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <div id="ui-root">
+    <!-- Top HUD -->
+    <div id="hud-top" class="hidden">
+      <div class="hud-group">
+        <div class="hud-pill cyan">
+          <div class="hud-stack">
+            <span class="hud-label" id="hud-trial-label">TRIAL 1 / 3</span>
+            <span class="hud-value cyan" id="hud-trial-name">Single-Task Flow</span>
+          </div>
+        </div>
+        <div class="hud-pill">
+          <div class="hud-stack">
+            <span class="hud-label">TARGET PASSES</span>
+            <span class="hud-value" id="hud-passes">0 / 8</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="hud-progress-fill"></div>
+          </div>
+        </div>
+        <div class="hud-pill" id="stopwatch-pill">
+          <div class="hud-stack">
+            <span class="hud-label" id="hud-sw-label">AVG REACTION</span>
+            <span class="hud-value amber" id="hud-sw-value">-- ms</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-pill">
+          <div class="hud-stack">
+            <span class="hud-label">FOCUS SCORE</span>
+            <span class="hud-value emerald" id="hud-score">0</span>
+          </div>
+        </div>
+        <button id="btn-mute" class="icon-btn interactive" type="button" aria-label="Toggle Audio">SFX ON</button>
+        <button id="btn-menu" class="icon-btn interactive" type="button" aria-label="Lab Menu">MENU</button>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial Banner -->
+    <div id="tutorial-banner" class="hidden interactive">
+      <div>
+        <span class="tut-tag" id="tut-step-tag">STEP 1 OF 3</span>
+        <p class="tut-text" id="tut-step-text">Move your glowing Focus Cone over the lab ring.</p>
+      </div>
+      <button id="btn-skip-tut-inline" class="btn-secondary interactive" type="button" style="min-height:40px;padding:6px 12px;font-size:13px;">Skip</button>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div id="hud-bottom" class="hidden">
+      <button id="btn-count-pass" class="action-btn interactive" type="button">
+        <span>COUNT CYAN PASS</span>
+        <span class="key-badge" id="key-badge-pass">SPACE</span>
+      </button>
+      <button id="btn-spot-anomaly" class="action-btn anomaly interactive hidden" type="button">
+        <span>SPOT ANOMALY!</span>
+        <span class="key-badge" id="key-badge-anom">F</span>
+      </button>
+      <div class="hint-strip" id="hud-hint">Track glowing Cyan Focus orbs. Ignore Amber distractors.</div>
+    </div>
+  </div>
+
+  <!-- Notification Ping Layer -->
+  <div id="ping-layer"></div>
+
+  <!-- Title Overlay -->
+  <div id="modal-title" class="modal-backdrop">
+    <div class="modal-card">
+      <p class="modal-eyebrow">PERCEPTUAL PSYCHOLOGY LAB // STUDIO 1003</p>
+      <h1 class="modal-title">BLINDSPOT TRIALS</h1>
+      <p class="modal-subtitle">
+        Can your brain truly multitask—or does switching focus secretly cost up to 40% of your speed and blind you to surprises right in front of your eyes? Step into the spotlight studio and test your own attention limits.
+      </p>
+      <div class="title-badges">
+        <span class="title-badge">Selective Attention</span>
+        <span class="title-badge amber">Switch-Cost Stopwatch</span>
+        <span class="title-badge">Inattentional Blindness</span>
+      </div>
+      <div id="title-best-record" class="hidden" style="font-size:13px;color:#94a3b8;margin-bottom:8px;"></div>
+      <div class="btn-row">
+        <button id="btn-start-lab" class="btn-primary interactive" type="button">START LAB TRIALS</button>
+        <button id="btn-skip-tutorial" class="btn-secondary interactive" type="button">SKIP TUTORIAL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept Explanation Modal -->
+  <div id="modal-concept" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <p class="modal-eyebrow" id="concept-eyebrow">PSYCHOLOGY CONCEPT</p>
+      <h2 class="modal-title" id="concept-title" style="font-size:clamp(22px,3.6vw,30px);">Selective Attention</h2>
+      <p class="modal-subtitle" id="concept-body"></p>
+      <div class="concept-example" id="concept-example"></div>
+      <div class="btn-row">
+        <button id="btn-concept-ok" class="btn-primary interactive" type="button">GOT IT — BEGIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lab Audit & Performance Review Modal -->
+  <div id="modal-audit" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <p class="modal-eyebrow" id="audit-eyebrow">LAB AUDIT COMPLETE</p>
+      <h2 class="modal-title" id="audit-title" style="font-size:clamp(22px,3.6vw,30px);">Trial 1 Results</h2>
+      <p class="modal-subtitle" id="audit-summary" style="margin-bottom:10px;"></p>
+
+      <div class="metrics-grid" id="audit-metrics"></div>
+      <div class="rt-compare hidden" id="audit-rt-compare"></div>
+      <div class="anomaly-reveal hidden" id="audit-anomaly-box"></div>
+      <div class="takeaway-box" id="audit-takeaway"></div>
+
+      <div class="btn-row">
+        <button id="btn-audit-next" class="btn-primary interactive" type="button">NEXT TRIAL</button>
+        <button id="btn-audit-replay" class="btn-secondary interactive" type="button">REPLAY TRIAL</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

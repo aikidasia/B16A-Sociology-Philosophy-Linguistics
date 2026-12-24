@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>The Empathy Scale</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'Bangers';
+      src: url('assets/fonts/Bangers-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Varela Round';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --ink: #241914;
+      --paper: #fff8eb;
+      --paper-warm: #f8ecd5;
+      --amber: #f59e0b;
+      --amber-glow: #fde047;
+      --teal: #0f766e;
+      --teal-soft: #14b8a6;
+      --crimson: #b91c1c;
+      --crimson-bg: #fee2e2;
+      --gold-bg: #fef3c7;
+      --shadow-comic: 4px 4px 0 #241914;
+      --shadow-comic-sm: 2px 2px 0 #241914;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #2b211b;
+      font-family: 'Varela Round', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .comic-title {
+      font-family: 'Bangers', cursive, sans-serif;
+      letter-spacing: 1.5px;
+      font-weight: 400;
+    }
+
+    .comic-btn {
+      font-family: 'Bangers', cursive, sans-serif;
+      letter-spacing: 1.2px;
+      font-size: 20px;
+      color: var(--ink);
+      background: var(--amber);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 10px 20px;
+      min-height: 44px;
+      cursor: pointer;
+      box-shadow: var(--shadow-comic);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      line-height: 1.1;
+    }
+
+    .comic-btn:hover {
+      background: #fbbf24;
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .comic-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .comic-btn.secondary {
+      background: var(--paper);
+      font-family: 'Varela Round', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      padding: 8px 14px;
+    }
+
+    .comic-btn.secondary:hover {
+      background: #fff3d6;
+    }
+
+    .comic-btn.teal {
+      background: var(--teal-soft);
+      color: #ffffff;
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .comic-btn.teal:hover {
+      background: #0d9488;
+    }
+
+    .comic-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Title Screen Overlay */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at center, rgba(36, 25, 20, 0.25) 0%, rgba(36, 25, 20, 0.72) 100%);
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    #title-screen.hidden {
+      display: none;
+    }
+
+    .title-card {
+      background: var(--paper);
+      border: 4px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 8px 8px 0 var(--ink);
+      max-width: 540px;
+      width: 100%;
+      padding: 26px 28px;
+      text-align: center;
+      position: relative;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: var(--teal);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      margin-bottom: 10px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .title-card h1 {
+      margin: 0 0 8px;
+      font-size: clamp(42px, 7vw, 60px);
+      line-height: 1;
+      color: #d97706;
+      -webkit-text-stroke: 1.5px var(--ink);
+      text-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .title-subtitle {
+      margin: 0 0 18px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: #443227;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .pillar-pill {
+      background: var(--paper-warm);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .pillar-pill strong {
+      display: block;
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.8px;
+      color: var(--teal);
+      margin-bottom: 2px;
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Top HUD */
+    #top-hud {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    #top-hud.hidden {
+      visibility: hidden;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: rgba(255, 248, 235, 0.95);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: var(--shadow-comic-sm);
+      padding: 6px 12px;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .hud-scenario-tag {
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 19px;
+      letter-spacing: 1px;
+      color: var(--teal);
+    }
+
+    .hud-bias-chip {
+      background: var(--gold-bg);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #92400e;
+    }
+
+    .hud-score-val {
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 20px;
+      color: #b45309;
+      letter-spacing: 1px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 248, 235, 0.96);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: var(--shadow-comic-sm);
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 12px;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .icon-btn:hover {
+      background: #fef3c7;
+    }
+
+    .badge-count {
+      background: var(--teal);
+      color: #fff;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      font-size: 12px;
+      padding: 1px 7px;
+      font-weight: 700;
+    }
+
+    /* Top stack (HUD + Snap Judgment banner) */
+    #top-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    /* Snap Judgment Banner + Tutorial Cue */
+    #mid-banner-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .snap-quote-banner {
+      background: rgba(255, 248, 235, 0.94);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: var(--shadow-comic-sm);
+      padding: 7px 14px;
+      max-width: 680px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .snap-quote-banner .quote-label {
+      display: inline-block;
+      background: var(--crimson);
+      color: #fff;
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.9px;
+      padding: 1px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .snap-quote-banner.balanced .quote-label {
+      background: var(--teal);
+    }
+
+    .tutorial-hint-pill {
+      background: #fef08a;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: var(--shadow-comic-sm);
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      animation: gentlePulse 1.8s infinite ease-in-out;
+    }
+
+    .tutorial-hint-pill.hidden {
+      display: none;
+    }
+
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    /* Bottom Comic Panel Flip Tray */
+    #bottom-tray {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #bottom-tray.hidden {
+      display: none;
+    }
+
+    .tray-action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 820px;
+    }
+
+    #ui-overlay.modal-open #top-stack,
+    #ui-overlay.modal-open #bottom-tray {
+      display: none !important;
+    }
+
+    .flip-card {
+      perspective: 900px;
+      min-height: 98px;
+      cursor: pointer;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 98px;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card:not(.flipped) .flip-back {
+      visibility: hidden;
+    }
+
+    .flip-card.flipped .flip-front {
+      visibility: hidden;
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      box-shadow: var(--shadow-comic-sm);
+    }
+
+    .flip-front {
+      background: linear-gradient(145deg, #fff1f2 0%, #ffe4e6 100%);
+    }
+
+    .flip-front .card-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--crimson);
+      letter-spacing: 0.5px;
+    }
+
+    .flip-front .card-title {
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 21px;
+      letter-spacing: 1px;
+      color: var(--ink);
+      line-height: 1.05;
+    }
+
+    .flip-front .card-sub {
+      font-size: 12px;
+      color: #6b2c2c;
+      line-height: 1.2;
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, #fef9c3 0%, #fde68a 100%);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.7), var(--shadow-comic-sm);
+    }
+
+    .flip-back .card-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--teal);
+      letter-spacing: 0.5px;
+    }
+
+    .flip-back .card-title {
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.9px;
+      color: var(--ink);
+      line-height: 1.05;
+    }
+
+    .flip-back .card-sub {
+      font-size: 12px;
+      color: #3f2e18;
+      line-height: 1.25;
+    }
+
+    /* Modals (Concept Wizard, Dialogue Rewriter, Toolkit, Summary) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 19, 14, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+      pointer-events: auto;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: var(--paper);
+      border: 4px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 8px 8px 0 var(--ink);
+      width: 100%;
+      max-width: 660px;
+      max-height: min(88dvh, 720px);
+      overflow-y: auto;
+      padding: 22px 24px;
+      position: relative;
+    }
+
+    .modal-kicker {
+      display: inline-block;
+      background: var(--teal);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 8px;
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: clamp(28px, 4.5vw, 38px);
+      letter-spacing: 1.2px;
+      color: var(--ink);
+      line-height: 1.05;
+    }
+
+    .modal-body {
+      font-size: 15px;
+      line-height: 1.5;
+      color: #3a2a20;
+      margin: 0 0 14px;
+    }
+
+    .concept-box {
+      background: var(--paper-warm);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .concept-box strong {
+      color: var(--teal);
+    }
+
+    .tutorial-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .step-chip {
+      background: #fff;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 9px 8px;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid var(--ink);
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    /* Dialogue Rewriter */
+    .harsh-quote-box {
+      background: var(--crimson-bg);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .harsh-quote-box strong {
+      color: var(--crimson);
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .context-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .context-chip {
+      background: #fef08a;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dialogue-options {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .dialogue-option-btn {
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: 'Varela Round', sans-serif;
+      font-size: 13.5px;
+      line-height: 1.32;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: var(--shadow-comic-sm);
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+
+    .dialogue-option-btn:hover {
+      background: #fef9c3;
+      transform: translate(-1px, -1px);
+    }
+
+    .dialogue-option-btn.selected {
+      background: #dcfce7;
+      border-color: var(--teal);
+    }
+
+    .grade-result-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fef9c3;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .grade-result-box.hidden {
+      display: none;
+    }
+
+    .grade-stamp {
+      flex: 0 0 68px;
+      height: 68px;
+      border-radius: 14px;
+      border: 3px solid var(--ink);
+      background: var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 40px;
+      color: var(--ink);
+      box-shadow: var(--shadow-comic-sm);
+      transform: rotate(-6deg);
+    }
+
+    .grade-stamp.grade-a { background: #4ade80; }
+    .grade-stamp.grade-b { background: #facc15; }
+    .grade-stamp.grade-c { background: #fb923c; }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    /* Toolkit & Mediation Log */
+    .toolkit-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .toolkit-card {
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-comic-sm);
+    }
+
+    .toolkit-card.locked {
+      background: #f1ece4;
+      opacity: 0.72;
+    }
+
+    .toolkit-card h3 {
+      margin: 0 0 4px;
+      font-family: 'Bangers', cursive, sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.8px;
+      color: var(--teal);
+    }
+
+    .toolkit-script {
+      background: #fef9c3;
+      border: 2px dashed var(--ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .log-entry {
+      background: var(--paper-warm);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    /* Responsive tweaks for portrait phones & narrow panes */
+    @media (max-width: 720px) {
+      .title-pillars,
+      .tutorial-steps {
+        grid-template-columns: 1fr;
+      }
+      .cards-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .flip-card,
+      .flip-card-inner {
+        min-height: 74px;
+      }
+      .flip-face {
+        padding: 7px 10px;
+      }
+      .flip-front .card-title,
+      .flip-back .card-title {
+        font-size: 18px;
+      }
+      .hud-pill {
+        padding: 5px 9px;
+        font-size: 13px;
+      }
+      .hud-bias-chip {
+        display: none;
+      }
+      .snap-quote-banner {
+        font-size: 13px;
+        padding: 6px 10px;
+      }
+    }
+
+    /* Compact landscape phone (844x390) */
+    @media (max-height: 450px) {
+      #ui-overlay {
+        padding: 6px 10px;
+      }
+      .hud-pill,
+      .icon-btn {
+        min-height: 36px;
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .snap-quote-banner {
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+      .flip-card,
+      .flip-card-inner {
+        min-height: 68px;
+      }
+      .flip-face {
+        padding: 5px 8px;
+      }
+      .flip-front .card-title,
+      .flip-back .card-title {
+        font-size: 16px;
+      }
+      .flip-front .card-sub,
+      .flip-back .card-sub {
+        font-size: 11px;
+      }
+      .comic-btn {
+        font-size: 16px;
+        padding: 6px 14px;
+        min-height: 38px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- Live Comic Overlay UI -->
+  <div id="ui-overlay">
+    <div id="top-stack">
+      <div id="top-hud" class="hidden">
+        <div class="hud-group pointer-auto">
+          <div class="hud-pill">
+            <span id="hud-scenario-label" class="hud-scenario-tag">Case 1/3</span>
+            <span id="hud-bias-name" class="hud-bias-chip">Fundamental Attribution Error</span>
+          </div>
+          <div class="hud-pill">
+            <span>Score:</span>
+            <span id="hud-score" class="hud-score-val">0</span>
+          </div>
+        </div>
+
+        <div class="hud-group pointer-auto">
+          <button id="btn-concept-help" class="icon-btn" title="Review Psychology Concept">
+            <span>? Concept</span>
+          </button>
+          <button id="btn-toolkit" class="icon-btn" title="Open Real-World Empathy Toolkit">
+            <span>Toolkit</span>
+            <span id="hud-toolkit-count" class="badge-count">0/3</span>
+          </button>
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound">
+            <span id="mute-label">Sound: ON</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="mid-banner-slot">
+        <div id="snap-quote-banner" class="snap-quote-banner pointer-auto" style="display:none;">
+          <span id="quote-badge" class="quote-label">Snap Judgment</span>
+          <span id="quote-text"></span>
+        </div>
+        <div id="tutorial-hint-pill" class="tutorial-hint-pill hidden"></div>
+      </div>
+    </div>
+
+    <div id="bottom-tray" class="hidden">
+      <div class="tray-action-row pointer-auto">
+        <button id="btn-rewrite" class="comic-btn teal" style="display:none;">
+          Rewrite Dialogue →
+        </button>
+      </div>
+      <div id="cards-grid" class="cards-grid pointer-auto"></div>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="title-card">
+      <div class="title-badge">Psychology &amp; Everyday Empathy</div>
+      <h1 class="comic-title">The Empathy Scale</h1>
+      <p class="title-subtitle">
+        When we run late, we blame traffic. When someone else runs late, we jump to blaming their character!
+        Investigate hidden clues, flip snap judgments, and rebalance the scale with fair dialogue.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-pill">
+          <strong>1. Investigate</strong>
+          Tap glowing clues in school, work &amp; home scenes
+        </div>
+        <div class="pillar-pill">
+          <strong>2. Flip Context</strong>
+          Turn harsh trait labels into situational truths
+        </div>
+        <div class="pillar-pill">
+          <strong>3. Rewrite</strong>
+          Craft empathetic dialogue &amp; earn A+ grades
+        </div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="comic-btn">Start Mediation</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept & Tutorial Wizard Modal -->
+  <div id="concept-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="concept-kicker" class="modal-kicker">Interactive Tutorial</div>
+      <h2 id="concept-title">Welcome, Peer Mediator!</h2>
+      <p id="concept-desc" class="modal-body"></p>
+      <div id="concept-plain-box" class="concept-box"></div>
+      <div id="tutorial-steps-box" class="tutorial-steps" style="display:none;">
+        <div class="step-chip">
+          <div class="step-num">1</div>
+          <div><strong>Tap Glowing Clues</strong> in the comic scene to uncover hidden context.</div>
+        </div>
+        <div class="step-chip">
+          <div class="step-num">2</div>
+          <div><strong>Watch Cards Flip</strong> from harsh labels to glowing situational facts, tipping the scale!</div>
+        </div>
+        <div class="step-chip">
+          <div class="step-num">3</div>
+          <div><strong>Rewrite Dialogue</strong> into fair, constructive words to earn a Letter Grade &amp; Toolkit skill.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-concept-close" class="comic-btn">Let's Investigate!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialogue Rewriter Modal -->
+  <div id="rewrite-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Constructive Dialogue Rewriter</div>
+      <h2>Rebalance the Conversation</h2>
+      <div class="harsh-quote-box">
+        <strong>Original Snap Judgment:</strong>
+        <span id="rewrite-harsh-quote"></span>
+      </div>
+      <div id="rewrite-context-chips" class="context-chips-row"></div>
+      <p class="modal-body" style="margin-bottom:10px;">
+        Choose the fairest, most constructive way to respond using the situational context you uncovered:
+      </p>
+      <div id="dialogue-options" class="dialogue-options"></div>
+      <div id="grade-result-box" class="grade-result-box hidden">
+        <div id="grade-stamp" class="grade-stamp">A+</div>
+        <div>
+          <strong id="grade-headline" style="display:block;font-size:16px;margin-bottom:3px;"></strong>
+          <div id="grade-feedback" style="font-size:14px;line-height:1.4;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-rewrite-back" class="comic-btn secondary">Back to Scene</button>
+        <button id="btn-rewrite-next" class="comic-btn" style="display:none;">Continue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real-World Empathy Toolkit & Mediation Log Modal -->
+  <div id="toolkit-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">Real-World Integration</div>
+      <h2>Empathy Toolkit &amp; Mediation Log</h2>
+      <p class="modal-body">
+        Each case you rebalance unlocks a practical communication tool you can use at school, home, or an after-school job.
+      </p>
+      <div id="toolkit-list" class="toolkit-list"></div>
+      <h3 class="comic-title" style="font-size:24px;margin:10px 0 8px;">Your Mediation Log</h3>
+      <div id="mediation-log-list"></div>
+      <div class="modal-footer">
+        <button id="btn-toolkit-close" class="comic-btn">Close Toolkit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Completion Summary Modal -->
+  <div id="summary-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div class="modal-kicker">All 3 Cases Rebalanced!</div>
+      <h2>Certified Empathy Mediator</h2>
+      <p class="modal-body" id="summary-desc"></p>
+      <div id="summary-grades" class="concept-box" style="text-align:left;"></div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button id="btn-summary-toolkit" class="comic-btn secondary">View Real-World Toolkit</button>
+        <button id="btn-play-again" class="comic-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

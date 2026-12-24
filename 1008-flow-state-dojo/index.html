@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Flow State Dojo — Growth Mindset &amp; Flow Graph Coaching</title>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-deep: #0b1220;
+      --panel-bg: rgba(15, 24, 41, 0.90);
+      --panel-soft: rgba(22, 34, 56, 0.88);
+      --border-subtle: rgba(148, 163, 184, 0.28);
+      --cyan: #22d3ee;
+      --gold: #fbbf24;
+      --coral: #fb7185;
+      --emerald: #34d399;
+      --parchment: #f8f1df;
+      --text-main: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --font-display: 'ChakraPetch', system-ui, sans-serif;
+      --font-body: 'VarelaRound', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        linear-gradient(180deg, rgba(10, 17, 30, 0.72) 0%, rgba(10, 17, 30, 0.84) 100%),
+        url('assets/backgrounds/dojo_backdrop.png');
+      background-size: cover;
+      background-position: center;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 8px;
+    }
+
+    /* ================= TOP HUD BAR ================= */
+    #hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      flex-shrink: 0;
+      min-height: 48px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hud-crest {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .hud-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      color: var(--parchment);
+      white-space: nowrap;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .stat-pill .lbl {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .stat-pill .val {
+      color: var(--cyan);
+      font-size: 14px;
+    }
+
+    .stat-pill.gold .val { color: var(--gold); }
+    .stat-pill.coral .val { color: var(--coral); }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.16);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ================= MAIN WORKSPACE ================= */
+    #main-workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(320px, 1.12fr) minmax(320px, 0.96fr);
+      gap: 10px;
+    }
+
+    /* Left Column: Flow Graph + Challenge Controls */
+    #graph-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .graph-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .learner-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .portrait-ring {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--cyan);
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #0f172a;
+      position: relative;
+    }
+
+    .portrait-ring .portrait-sprite {
+      width: 100%;
+      height: 100%;
+      background-image: url('assets/sprites/learners_sheet_4x1.png');
+      background-size: 400% 100%;
+      background-repeat: no-repeat;
+    }
+
+    .learner-meta {
+      min-width: 0;
+    }
+
+    .learner-name {
+      font-family: var(--font-display);
+      font-size: 15px;
+      color: var(--parchment);
+      line-height: 1.15;
+    }
+
+    .learner-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .zone-badge {
+      font-family: var(--font-display);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .zone-badge.flow {
+      background: rgba(34, 211, 238, 0.18);
+      color: #67e8f9;
+      border-color: rgba(34, 211, 238, 0.6);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+    }
+
+    .zone-badge.anxiety {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.6);
+    }
+
+    .zone-badge.boredom {
+      background: rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+      border-color: rgba(148, 163, 184, 0.5);
+    }
+
+    #graph-canvas-wrap {
+      flex: 1;
+      min-height: 150px;
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #flow-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: ns-resize;
+    }
+
+    /* Challenge Control Strip */
+    #challenge-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(11, 18, 32, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    #challenge-controls.highlight-pulse {
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+    }
+
+    .ch-label {
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .step-btn {
+      width: 40px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fef3c7;
+      font-family: var(--font-display);
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover { background: rgba(251, 191, 36, 0.28); }
+    .step-btn:active { transform: scale(0.95); }
+
+    #challenge-slider {
+      flex: 1;
+      accent-color: var(--gold);
+      height: 8px;
+      cursor: pointer;
+      min-width: 80px;
+    }
+
+    .ch-val {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--parchment);
+      min-width: 30px;
+      text-align: right;
+    }
+
+    /* Right Column: Meters + Interactive Coaching / Puzzle / Setback Panel */
+    #coach-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    /* Mindset & Progress Meters Card */
+    #meters-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .meter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .meter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-display);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .meter-top strong {
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .meter-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .meter-fill.skill { background: linear-gradient(90deg, #06b6d4, #22d3ee); }
+    .meter-fill.grit { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .meter-fill.efficacy { background: linear-gradient(90deg, #10b981, #34d399); }
+
+    /* Main Interactive Activity Panel */
+    #activity-panel {
+      flex: 1;
+      min-height: 0;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-kicker {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      color: var(--parchment);
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .panel-desc {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .quote-box {
+      background: rgba(11, 18, 32, 0.78);
+      border-left: 3px solid var(--gold);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      color: #fef3c7;
+      line-height: 1.4;
+    }
+
+    .goal-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .goal-strip strong {
+      font-family: var(--font-display);
+      color: var(--cyan);
+    }
+
+    /* Study Tools Bar */
+    .tools-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+    }
+
+    .tool-btn.active {
+      border-color: var(--emerald);
+      background: rgba(52, 211, 153, 0.2);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.25);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tool-icon {
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .tool-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .tool-name {
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--parchment);
+      line-height: 1.15;
+    }
+
+    .tool-uses {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Primary & Choice Buttons */
+    .primary-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.7);
+      background: linear-gradient(135deg, #0891b2 0%, #0284c7 55%, #0369a1 100%);
+      color: #ffffff;
+      font-family: var(--font-display);
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(8, 145, 178, 0.4);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover { filter: brightness(1.12); }
+    .primary-btn:active { transform: scale(0.98); }
+
+    .primary-btn.gold-cta {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0b1220;
+      border-color: #fde68a;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.45);
+    }
+
+    .primary-btn.highlight-pulse {
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.7), 0 6px 20px rgba(34, 211, 238, 0.5);
+    }
+
+    .puzzle-visual {
+      background: rgba(9, 15, 28, 0.9);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #e0f2fe;
+      text-align: center;
+      white-space: pre-wrap;
+      line-height: 1.5;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .choice-btn {
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 14px;
+      cursor: pointer;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: break-word;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.18);
+    }
+
+    .choice-btn:active { transform: scale(0.97); }
+
+    .feedback-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feedback-option-btn {
+      min-height: 48px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(26, 37, 58, 0.92);
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 13.5px;
+      line-height: 1.38;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+
+    .feedback-option-btn:hover {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+    }
+
+    .hint-banner {
+      background: rgba(52, 211, 153, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: #a7f3d0;
+    }
+
+    .result-banner {
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+    }
+
+    .result-banner.good {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #d1fae5;
+    }
+
+    .result-banner.warn {
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      color: #ffe4e6;
+    }
+
+    /* Tutorial Inline Banner */
+    #tutorial-banner {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(34, 211, 238, 0.16));
+      border: 1.5px solid var(--gold);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #tutorial-banner.hidden { display: none; }
+
+    .tut-text h4 {
+      margin: 0 0 2px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      color: #fde68a;
+    }
+
+    .tut-text p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .tut-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ================= OVERLAYS (TITLE, CONCEPT MODAL, STAGE CLEAR, GAME OVER) ================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(7, 12, 22, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden { display: none; }
+
+    .modal-card {
+      width: min(540px, 100%);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(17, 27, 46, 0.97) 0%, rgba(12, 20, 35, 0.98) 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.5);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .title-card {
+      text-align: center;
+      align-items: center;
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    .title-crest {
+      width: 84px;
+      height: 84px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 14px rgba(34, 211, 238, 0.45));
+    }
+
+    .title-heading {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 5vw, 40px);
+      margin: 0;
+      letter-spacing: 0.05em;
+      background: linear-gradient(90deg, #fef3c7, #22d3ee, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .title-sub {
+      font-size: 14.5px;
+      color: var(--text-muted);
+      margin: 0;
+      max-width: 440px;
+      line-height: 1.45;
+    }
+
+    .title-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+
+    .pillar-chip {
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pillar-chip strong {
+      display: block;
+      font-family: var(--font-display);
+      color: var(--cyan);
+      font-size: 12.5px;
+      margin-bottom: 2px;
+    }
+
+    .concept-badge {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fde68a;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+
+    .concept-block {
+      background: rgba(11, 18, 32, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .concept-block strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--cyan);
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+
+    .glossary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    /* Portrait mobile / narrow screens */
+    @media (max-width: 740px) {
+      #app {
+        padding: max(6px, env(safe-area-inset-top)) 8px max(6px, env(safe-area-inset-bottom)) 8px;
+        gap: 6px;
+      }
+
+      #hud-bar {
+        padding: 5px 8px;
+        min-height: 42px;
+      }
+
+      .hud-title {
+        display: none;
+      }
+
+      .stat-pill {
+        padding: 3px 8px;
+        font-size: 12px;
+      }
+
+      #main-workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(215px, 44%) 1fr;
+        gap: 6px;
+      }
+
+      #graph-column {
+        padding: 7px 8px;
+        gap: 5px;
+      }
+
+      #graph-canvas-wrap {
+        min-height: 135px;
+      }
+
+      #meters-card {
+        padding: 7px 9px;
+      }
+
+      #activity-panel {
+        padding: 9px 10px;
+        gap: 7px;
+      }
+
+      .panel-title { font-size: 16px; }
+      .panel-desc { font-size: 13px; }
+      .title-pillars { grid-template-columns: 1fr; }
+    }
+
+    body.on-title #hud-bar,
+    body.on-title #challenge-controls,
+    body.on-title #coach-column,
+    body.on-title .graph-header {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Landscape mobile (short height, e.g. 844x390) */
+    @media (max-height: 450px) and (min-width: 600px) {
+      #app {
+        padding: 4px 10px;
+        gap: 4px;
+      }
+
+      #hud-bar {
+        padding: 3px 10px;
+        min-height: 34px;
+      }
+
+      #main-workspace {
+        grid-template-columns: 1.05fr 1fr;
+        grid-template-rows: 1fr;
+        gap: 6px;
+      }
+
+      #graph-column {
+        padding: 5px 8px;
+        gap: 3px;
+      }
+
+      .portrait-ring {
+        width: 30px;
+        height: 30px;
+      }
+
+      #graph-canvas-wrap {
+        min-height: 110px;
+      }
+
+      #challenge-controls {
+        padding: 3px 8px;
+      }
+
+      .step-btn {
+        width: 34px;
+        height: 30px;
+        font-size: 17px;
+      }
+
+      #meters-card {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+
+      #activity-panel {
+        padding: 6px 10px;
+        gap: 4px;
+      }
+
+      .panel-title {
+        font-size: 15px;
+      }
+
+      .quote-box {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+
+      .goal-strip {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+
+      .panel-desc {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+
+      .primary-btn {
+        min-height: 38px;
+        padding: 6px 12px;
+        font-size: 14px;
+      }
+
+      #tutorial-banner {
+        padding: 4px 10px;
+      }
+
+      .tut-text h4 { font-size: 12.5px; }
+      .tut-text p { font-size: 11.5px; }
+
+      .overlay {
+        padding: 8px;
+      }
+
+      .modal-card {
+        padding: 12px 16px;
+        gap: 7px;
+        max-height: 96dvh;
+      }
+
+      .title-crest {
+        width: 48px;
+        height: 48px;
+      }
+
+      .title-heading {
+        font-size: 24px;
+      }
+
+      .title-sub {
+        font-size: 12.5px;
+        line-height: 1.3;
+      }
+
+      .pillar-chip {
+        padding: 5px 6px;
+        font-size: 11px;
+      }
+
+      .concept-block {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header id="hud-bar">
+      <div class="hud-brand">
+        <img class="hud-crest" src="assets/sprites/dojo_crest.png" alt="Dojo Crest">
+        <span class="hud-title">FLOW STATE DOJO</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill"><span class="lbl">STAGE</span><span id="hud-stage" class="val">1/4</span></div>
+        <div class="stat-pill gold"><span class="lbl">SCORE</span><span id="hud-score" class="val">0</span></div>
+        <div class="stat-pill"><span class="lbl">FLOW</span><span id="hud-streak" class="val">0</span></div>
+        <div class="stat-pill coral"><span class="lbl">GRIT ♥</span><span id="hud-lives" class="val">3</span></div>
+      </div>
+      <div class="hud-actions">
+        <button id="btn-glossary" class="icon-btn" type="button" title="Psychology Glossary">Guide</button>
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Audio">♪ ON</button>
+      </div>
+    </header>
+
+    <!-- Interactive Tutorial Banner -->
+    <section id="tutorial-banner" class="hidden" aria-live="polite">
+      <div class="tut-text">
+        <h4 id="tut-title">Welcome, Coach!</h4>
+        <p id="tut-body"></p>
+      </div>
+      <div class="tut-actions">
+        <button id="btn-tut-next" class="icon-btn" type="button">Next →</button>
+        <button id="btn-tut-skip" class="icon-btn" type="button">Skip</button>
+      </div>
+    </section>
+
+    <!-- Main Split Workspace -->
+    <main id="main-workspace">
+      <!-- Left: Interactive Csikszentmihalyi Flow Graph -->
+      <section id="graph-column">
+        <div class="graph-header">
+          <div class="learner-chip">
+            <div class="portrait-ring">
+              <div id="hud-portrait" class="portrait-sprite"></div>
+            </div>
+            <div class="learner-meta">
+              <div id="hud-learner-name" class="learner-name">Maya • Grade 5</div>
+              <div id="hud-learner-subject" class="learner-sub">Pattern Sequences</div>
+            </div>
+          </div>
+          <div id="hud-zone-badge" class="zone-badge flow">✦ FLOW STATE</div>
+        </div>
+
+        <div id="graph-canvas-wrap">
+          <canvas id="flow-canvas"></canvas>
+        </div>
+
+        <div id="challenge-controls">
+          <span class="ch-label">CHALLENGE</span>
+          <button id="btn-ch-minus" class="step-btn" type="button" aria-label="Decrease Challenge">−</button>
+          <input id="challenge-slider" type="range" min="5" max="98" value="24" aria-label="Challenge Level">
+          <button id="btn-ch-plus" class="step-btn" type="button" aria-label="Increase Challenge">+</button>
+          <span id="hud-challenge-val" class="ch-val">24</span>
+        </div>
+      </section>
+
+      <!-- Right: Meters & Coaching / Puzzle / Setback Panel -->
+      <section id="coach-column">
+        <div id="meters-card">
+          <div class="meter-box">
+            <div class="meter-top"><span>SKILL</span><strong id="meter-skill-val">24</strong></div>
+            <div class="meter-track"><div id="meter-skill-bar" class="meter-fill skill" style="width:24%"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-top"><span>GRIT</span><strong id="meter-grit-val">60</strong></div>
+            <div class="meter-track"><div id="meter-grit-bar" class="meter-fill grit" style="width:60%"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-top"><span>SELF-EFFICACY</span><strong id="meter-eff-val">60</strong></div>
+            <div class="meter-track"><div id="meter-eff-bar" class="meter-fill efficacy" style="width:60%"></div></div>
+          </div>
+        </div>
+
+        <div id="activity-panel">
+          <!-- Populated dynamically by src/main.ts -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Screen Overlay (over live animated Flow Graph!) -->
+  <div id="title-overlay" class="overlay">
+    <div class="modal-card title-card">
+      <img class="title-crest" src="assets/sprites/dojo_crest.png" alt="Flow State Dojo Crest">
+      <h1 class="title-heading">FLOW STATE DOJO</h1>
+      <p class="title-sub">
+        Step into the coach's shoes! Balance <strong>Challenge</strong> and <strong>Skill</strong> on the Flow Graph,
+        solve K–12 logic puzzles, and use <strong>growth-mindset feedback</strong> to turn setbacks into mastery.
+      </p>
+      <div class="title-pillars">
+        <div class="pillar-chip"><strong>Flow Graph</strong>Keep learners in the glowing diagonal channel</div>
+        <div class="pillar-chip"><strong>Growth Praise</strong>Reward strategy &amp; effort, not "natural smarts"</div>
+        <div class="pillar-chip"><strong>Real Tools</strong>Error Logs, Flashcards, Timers &amp; Peer Study</div>
+      </div>
+      <div id="title-best-score" class="stat-pill gold" style="display:none">
+        <span class="lbl">BEST SCORE</span><span id="title-best-val" class="val">0</span>
+      </div>
+      <button id="btn-start-game" class="primary-btn gold-cta" type="button">START COACHING</button>
+    </div>
+  </div>
+
+  <!-- Auto-Triggered Concept Explanation Popup -->
+  <div id="concept-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span id="concept-badge" class="concept-badge">PSYCHOLOGY CONCEPT</span>
+      <h2 id="concept-title" class="panel-title">Concept Title</h2>
+      <div class="concept-block">
+        <strong>In Plain Words</strong>
+        <span id="concept-plain"></span>
+      </div>
+      <div class="concept-block">
+        <strong>Why It Matters</strong>
+        <span id="concept-why"></span>
+      </div>
+      <div class="concept-block">
+        <strong>Real-World Tip</strong>
+        <span id="concept-example"></span>
+      </div>
+      <button id="btn-concept-ok" class="primary-btn gold-cta" type="button">Got It — Continue!</button>
+    </div>
+  </div>
+
+  <!-- Glossary Overlay -->
+  <div id="glossary-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <span class="concept-badge">DOJO FIELD GUIDE</span>
+      <h2 class="panel-title">Growth Mindset &amp; Flow Glossary</h2>
+      <div id="glossary-list" class="glossary-list"></div>
+      <button id="btn-glossary-close" class="primary-btn" type="button">Close Guide</button>
+    </div>
+  </div>
+
+  <!-- Stage Clear / Victory / Game Over Overlay -->
+  <div id="end-overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-card title-card">
+      <span id="end-badge" class="concept-badge">MASTERY ACHIEVED</span>
+      <h2 id="end-title" class="panel-title">Learner Reached Flow!</h2>
+      <p id="end-summary" class="title-sub"></p>
+      <div id="end-stats" class="hud-stats"></div>
+      <button id="btn-end-primary" class="primary-btn gold-cta" type="button">Next Learner →</button>
+      <button id="btn-end-secondary" class="icon-btn" type="button" style="display:none">Play Again</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

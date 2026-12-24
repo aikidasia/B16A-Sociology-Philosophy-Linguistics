@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Chunk &amp; Encode Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ChakraPetch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-dark: #070b18;
+      --panel-bg: rgba(11, 17, 36, 0.92);
+      --panel-border: rgba(0, 229, 255, 0.45);
+      --cyan: #00e5ff;
+      --magenta: #ff2e93;
+      --amber: #ffb800;
+      --emerald: #22e58a;
+      --text-main: #eaf6ff;
+      --text-muted: #98b4d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'ChakraPetch', system-ui, sans-serif;
+    }
+
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+    }
+
+    #game-container canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Overlay Root */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Modal Backdrop */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 22, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      z-index: 30;
+    }
+
+    .overlay-backdrop.title-backdrop {
+      background: radial-gradient(circle at 50% 45%, rgba(9, 18, 42, 0.56), rgba(5, 9, 22, 0.84));
+      backdrop-filter: blur(2px);
+    }
+
+    /* Diegetic Neon Card */
+    .lab-card {
+      width: min(560px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.2), inset 0 0 24px rgba(0, 229, 255, 0.06);
+      color: var(--text-main);
+      text-align: center;
+      position: relative;
+    }
+
+    .lab-card.wide-card {
+      width: min(740px, 95vw);
+    }
+
+    .lab-badge {
+      display: inline-block;
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.12);
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      border-radius: 999px;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .lab-badge.amber {
+      color: var(--amber);
+      background: rgba(255, 184, 0, 0.12);
+      border-color: rgba(255, 184, 0, 0.45);
+    }
+
+    .lab-badge.magenta {
+      color: var(--magenta);
+      background: rgba(255, 46, 147, 0.14);
+      border-color: rgba(255, 46, 147, 0.45);
+    }
+
+    .lab-title {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
+    }
+
+    .lab-subtitle {
+      margin: 0 auto 16px;
+      max-width: 460px;
+      font-size: clamp(14px, 2.2vw, 16px);
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 0 18px;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(152, 180, 212, 0.25);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: #d7ecff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill strong {
+      font-family: 'SpaceMono', monospace;
+      color: var(--cyan);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .lab-btn {
+      font-family: 'ChakraPetch', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: 0.04em;
+      min-height: 46px;
+      min-width: 140px;
+      padding: 10px 22px;
+      border-radius: 10px;
+      border: 2px solid var(--cyan);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.28), rgba(0, 145, 195, 0.22));
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.28);
+    }
+
+    .lab-btn:hover, .lab-btn:focus-visible {
+      transform: translateY(-1px);
+      box-shadow: 0 0 26px rgba(0, 229, 255, 0.52);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.42), rgba(0, 160, 215, 0.34));
+      outline: none;
+    }
+
+    .lab-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .lab-btn.secondary {
+      border-color: rgba(152, 180, 212, 0.5);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d7ecff;
+      box-shadow: none;
+    }
+
+    .lab-btn.secondary:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.14);
+    }
+
+    .lab-btn.amber {
+      border-color: var(--amber);
+      background: linear-gradient(180deg, rgba(255, 184, 0, 0.28), rgba(200, 120, 0, 0.24));
+      box-shadow: 0 0 18px rgba(255, 184, 0, 0.26);
+    }
+
+    .lab-btn.small {
+      min-height: 36px;
+      min-width: auto;
+      font-size: 13px;
+      padding: 6px 12px;
+    }
+
+    /* Concept Explanation Dialog */
+    .concept-title {
+      margin: 0 0 10px;
+      font-size: clamp(20px, 3.6vw, 26px);
+      color: #ffffff;
+    }
+
+    .concept-body {
+      margin: 0 0 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: #d7ecff;
+      text-align: left;
+    }
+
+    .real-life-box {
+      background: rgba(34, 229, 138, 0.1);
+      border: 1px solid rgba(34, 229, 138, 0.42);
+      border-radius: 10px;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #c8ffe4;
+      margin-bottom: 14px;
+    }
+
+    .real-life-box strong {
+      color: var(--emerald);
+      display: block;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    /* Brain Boost Grid */
+    .boost-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 14px 0 8px;
+      text-align: left;
+    }
+
+    .boost-card {
+      background: rgba(18, 28, 58, 0.9);
+      border: 2px solid rgba(0, 229, 255, 0.32);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--text-main);
+      font-family: inherit;
+      text-align: left;
+    }
+
+    .boost-card:hover, .boost-card:focus-visible {
+      transform: translateY(-2px);
+      border-color: var(--amber);
+      box-shadow: 0 0 22px rgba(255, 184, 0, 0.3);
+      outline: none;
+    }
+
+    .boost-tag {
+      font-family: 'SpaceMono', monospace;
+      font-size: 11px;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .boost-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .boost-desc {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Tutorial Banner (non-blocking bottom/top strip) */
+    #tutorial-banner {
+      position: fixed;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(620px, 94vw);
+      background: rgba(9, 17, 38, 0.95);
+      border: 2px solid var(--cyan);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 6px 26px rgba(0, 229, 255, 0.28);
+      pointer-events: auto;
+      z-index: 25;
+    }
+
+    .tut-text {
+      flex: 1;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.35;
+      color: #eaf6ff;
+    }
+
+    .tut-text strong {
+      color: var(--cyan);
+      font-family: 'SpaceMono', monospace;
+      font-size: 12px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    /* Floating top-right audio toggle */
+    #audio-btn {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      z-index: 40;
+      pointer-events: auto;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(0, 229, 255, 0.45);
+      background: rgba(9, 16, 36, 0.85);
+      color: #eaf6ff;
+      font-family: 'SpaceMono', monospace;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    #audio-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.18);
+    }
+
+    /* Compact summary stats grid on Game Over / Victory */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .summary-cell {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(0, 229, 255, 0.24);
+      border-radius: 10px;
+      padding: 10px 8px;
+    }
+
+    .summary-cell .val {
+      font-family: 'SpaceMono', monospace;
+      font-size: 20px;
+      color: var(--cyan);
+      display: block;
+    }
+
+    .summary-cell .lbl {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 520px) {
+      .lab-card {
+        padding: 16px 16px;
+      }
+      .summary-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .summary-cell .val {
+        font-size: 17px;
+      }
+      #tutorial-banner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+    }
+
+    @media (max-height: 460px) {
+      #tutorial-banner {
+        top: 56px;
+        bottom: auto;
+        padding: 6px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <button id="audio-btn" type="button" aria-label="Toggle Sound">SFX: ON</button>
+
+  <div id="ui-root">
+    <!-- Title Overlay -->
+    <div id="title-overlay" class="overlay-backdrop title-backdrop">
+      <div class="lab-card">
+        <div class="lab-badge">K–12 Cognitive Memory Lab</div>
+        <h1 class="lab-title">CHUNK &amp; ENCODE LAB</h1>
+        <p class="lab-subtitle">
+          Bundle fast 16-token data streams into meaningful chunks before your 7±2 working memory overflows, then review stored chunks to beat the forgetting curve.
+        </p>
+        <div class="pill-row">
+          <div class="stat-pill">Best Score: <strong id="title-best-score">0</strong></div>
+          <div class="stat-pill">Chunks Encoded: <strong id="title-total-chunks">0</strong></div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-start" class="lab-btn" type="button" disabled>LOADING LAB...</button>
+          <button id="btn-tutorial-replay" class="lab-btn secondary" type="button">TUTORIAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Concept Explanation Dialog -->
+    <div id="concept-overlay" class="overlay-backdrop hidden">
+      <div class="lab-card">
+        <div id="concept-badge" class="lab-badge">Memory Science</div>
+        <h2 id="concept-title" class="concept-title">What Is Chunking?</h2>
+        <p id="concept-body" class="concept-body"></p>
+        <div class="real-life-box">
+          <strong>Real-Life Study Tip</strong>
+          <span id="concept-tip"></span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-concept-ok" class="lab-btn" type="button">GOT IT!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brain Boost Selection Modal -->
+    <div id="boost-overlay" class="overlay-backdrop hidden">
+      <div class="lab-card wide-card">
+        <div id="boost-badge" class="lab-badge amber">Stage Complete • Brain Boost</div>
+        <h2 id="boost-title" class="concept-title">Choose a Pipeline Upgrade</h2>
+        <p id="boost-subtitle" class="lab-subtitle">
+          Encoding structured chunks strengthens neural pathways. Pick one upgrade for the next stage!
+        </p>
+        <div id="boost-grid" class="boost-grid"></div>
+      </div>
+    </div>
+
+    <!-- Game Over / Victory Overlay -->
+    <div id="gameover-overlay" class="overlay-backdrop hidden">
+      <div class="lab-card">
+        <div id="gameover-badge" class="lab-badge magenta">Buffer Overload</div>
+        <h2 id="gameover-title" class="lab-title">SESSION COMPLETE</h2>
+        <p id="gameover-subtitle" class="lab-subtitle"></p>
+        <div class="summary-grid">
+          <div class="summary-cell">
+            <span id="go-score" class="val">0</span>
+            <span class="lbl">Score</span>
+          </div>
+          <div class="summary-cell">
+            <span id="go-chunks" class="val">0</span>
+            <span class="lbl">Chunks</span>
+          </div>
+          <div class="summary-cell">
+            <span id="go-reviews" class="val">0</span>
+            <span class="lbl">Reviews</span>
+          </div>
+        </div>
+        <div class="real-life-box">
+          <strong>Lab Takeaway</strong>
+          <span id="go-takeaway"></span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-restart" class="lab-btn" type="button">PLAY AGAIN</button>
+          <button id="btn-menu" class="lab-btn secondary" type="button">TITLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Tutorial Banner -->
+    <div id="tutorial-banner" class="hidden">
+      <div class="tut-text">
+        <strong id="tut-step-label">TUTORIAL 1/3</strong>
+        <span id="tut-step-text">Tap or drag a glowing token on the conveyor into the matching Chunking Bracket!</span>
+      </div>
+      <button id="btn-tut-skip" class="lab-btn secondary small" type="button">SKIP</button>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>

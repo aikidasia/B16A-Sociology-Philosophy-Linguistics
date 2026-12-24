@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Gestalt Grid Studio</title>
+  <style>
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'SpaceMono';
+      src: url('assets/fonts/SpaceMono-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #F5F3EE;
+      --paper-alt: #EBE7DF;
+      --grid-minor: #DCD7CC;
+      --grid-major: #C5BFB2;
+      --ink: #1A1A1A;
+      --ink-muted: #5C5A54;
+      --red: #E63946;
+      --cobalt: #1D3557;
+      --ochre: #E9C46A;
+      --sage: #2A9D8F;
+      --font-sans: 'Helvetica Neue', 'Helvetica', 'Arial', system-ui, -apple-system, sans-serif;
+      --font-mono: 'SpaceMono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Swiss Studio Header */
+    #hud-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+      background: var(--paper);
+      border-bottom: 2px solid var(--ink);
+      flex-shrink: 0;
+      min-height: 54px;
+    }
+
+    .hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      background: var(--red);
+      border: 2px solid var(--ink);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .brand-mark::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      background: var(--paper);
+    }
+
+    .level-badge {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .level-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: var(--paper);
+      background: var(--ink);
+      padding: 3px 7px;
+      flex-shrink: 0;
+    }
+
+    .level-title-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .level-law {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .level-brief {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .swiss-btn {
+      appearance: none;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      padding: 7px 11px;
+      min-height: 36px;
+      min-width: 36px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s ease, background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .swiss-btn:hover {
+      background: var(--paper-alt);
+    }
+
+    .swiss-btn:active {
+      transform: translate(1px, 1px);
+    }
+
+    .swiss-btn.active {
+      background: var(--cobalt);
+      color: var(--paper);
+    }
+
+    .swiss-btn.accent-red {
+      background: var(--red);
+      color: var(--paper);
+    }
+    .swiss-btn.accent-red:hover {
+      background: #cf2e3b;
+    }
+
+    .swiss-btn.accent-ink {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .swiss-btn.accent-ink:hover {
+      background: #333333;
+    }
+
+    .swiss-btn.accent-sage {
+      background: var(--sage);
+      color: var(--paper);
+    }
+
+    /* Main Canvas Container */
+    #canvas-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #studio-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Non-blocking Tutorial / Brief Strip (in flex flow, zero canvas overlap) */
+    #tutorial-banner {
+      position: relative;
+      z-index: 15;
+      flex-shrink: 0;
+      display: none;
+      background: var(--paper-alt);
+      border-bottom: 1.5px solid var(--ink);
+      padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+    }
+    #tutorial-banner.visible {
+      display: block;
+    }
+
+    .tutorial-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 960px;
+    }
+
+    .tutorial-step-tag {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      background: var(--red);
+      color: var(--paper);
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    .tutorial-copy {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .tutorial-copy strong {
+      font-weight: 800;
+    }
+
+    /* Sandbox Footer Toolbar (in flex flow, zero canvas overlap) */
+    #sandbox-bar {
+      position: relative;
+      z-index: 16;
+      flex-shrink: 0;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: var(--paper-alt);
+      border-top: 2px solid var(--ink);
+      padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+    #sandbox-bar.visible {
+      display: flex;
+    }
+
+    .swatch-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 6px;
+      border-right: 1px solid var(--grid-major);
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease;
+    }
+    .swatch.selected {
+      transform: scale(1.14);
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .inspector-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cobalt);
+      background: var(--paper-alt);
+      border: 1px solid var(--cobalt);
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
+    /* Fullscreen Overlays (Title, Brief, Solve, Levels) */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: rgba(26, 26, 26, 0.36);
+      backdrop-filter: blur(2px);
+    }
+    .overlay-backdrop.visible {
+      display: flex;
+    }
+
+    /* Title Screen Overlay sits over live animated canvas */
+    #title-overlay {
+      background: rgba(245, 243, 238, 0.45);
+      backdrop-filter: none;
+    }
+
+    .swiss-modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      box-shadow: 8px 8px 0 var(--ink);
+      padding: 24px 26px;
+      position: relative;
+    }
+
+    .title-modal {
+      max-width: 540px;
+      border-top: 10px solid var(--red);
+    }
+
+    .modal-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin: 0 0 6px 0;
+    }
+
+    .modal-title {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      line-height: 1.02;
+      margin: 0 0 12px 0;
+      text-transform: uppercase;
+    }
+
+    .modal-subtitle {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      margin: 0 0 18px 0;
+    }
+
+    .swiss-rule {
+      height: 2px;
+      background: var(--ink);
+      margin: 14px 0;
+    }
+
+    .brief-box {
+      background: var(--paper-alt);
+      border-left: 4px solid var(--cobalt);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .brief-box-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cobalt);
+      margin-bottom: 4px;
+    }
+
+    .brief-box-text {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .solve-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--sage);
+      color: var(--paper);
+      padding: 4px 10px;
+      margin-bottom: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .modal-actions .swiss-btn {
+      font-size: 13px;
+      padding: 11px 18px;
+      min-height: 44px;
+    }
+
+    .modal-actions .btn-grow {
+      flex: 1 1 160px;
+    }
+
+    /* Level Selector Grid */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .level-card {
+      appearance: none;
+      text-align: left;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+    .level-card:hover {
+      background: var(--paper-alt);
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .level-card.current {
+      border-color: var(--red);
+      box-shadow: 3px 3px 0 var(--red);
+    }
+    .level-card.done {
+      background: #E8F4F2;
+    }
+
+    .level-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+    .level-card-status {
+      color: var(--sage);
+      font-weight: 700;
+    }
+    .level-card-name {
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    .level-card-brief {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    /* Progress dots in HUD */
+    .progress-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 4px;
+    }
+    .prog-pip {
+      width: 10px;
+      height: 10px;
+      border: 1.5px solid var(--ink);
+      background: transparent;
+    }
+    .prog-pip.done {
+      background: var(--sage);
+      border-color: var(--ink);
+    }
+    .prog-pip.active {
+      background: var(--red);
+      border-color: var(--ink);
+    }
+
+    /* Responsive adjustments for compact / mobile screens */
+    @media (max-width: 720px) {
+      #hud-bar {
+        padding: max(6px, env(safe-area-inset-top)) 8px 6px 8px;
+        gap: 6px;
+        min-height: 48px;
+      }
+      .level-brief, .progress-strip {
+        display: none;
+      }
+      .level-law {
+        font-size: 13px;
+      }
+      .swiss-btn {
+        padding: 6px 8px;
+        font-size: 11px;
+        min-height: 40px;
+        min-width: 40px;
+      }
+      .btn-label-desktop {
+        display: none;
+      }
+      .swiss-modal {
+        padding: 18px 18px;
+      }
+      .level-grid {
+        grid-template-columns: 1fr;
+      }
+      #tutorial-banner {
+        top: 6px;
+        left: 8px;
+        max-width: calc(100vw - 16px);
+      }
+      .tutorial-card {
+        padding: 8px 10px;
+      }
+      .tutorial-copy {
+        font-size: 12px;
+      }
+    }
+
+    @media (max-height: 440px) {
+      #hud-bar {
+        min-height: 42px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+      .swiss-modal {
+        padding: 14px 18px;
+      }
+      .modal-title {
+        font-size: 24px;
+      }
+      .modal-subtitle {
+        font-size: 13px;
+        margin-bottom: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header id="hud-bar" aria-label="Studio Controls">
+      <div class="hud-left">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="level-badge">
+          <span id="hud-level-num" class="level-num">01/06</span>
+          <div class="level-title-wrap">
+            <span id="hud-level-law" class="level-law">Closure</span>
+            <span id="hud-level-brief" class="level-brief">Logo Alignment · Apex Studio</span>
+          </div>
+        </div>
+        <div id="hud-progress" class="progress-strip" aria-label="Level Progress"></div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-brief" class="swiss-btn" title="Design Brief &amp; Concept">?</button>
+        <button id="btn-hint" class="swiss-btn" title="Show Hint (H)">Hint</button>
+        <button id="btn-inspector" class="swiss-btn" title="Toggle Design Grid Inspector (G)">Grid</button>
+        <button id="btn-levels" class="swiss-btn" title="Levels &amp; Sandbox (Esc)">Studio</button>
+        <button id="btn-mute" class="swiss-btn" title="Mute / Unmute Audio (M)">SFX</button>
+      </div>
+    </header>
+
+    <div id="tutorial-banner" role="status" aria-live="polite">
+      <div class="tutorial-card">
+        <span id="tutorial-step-tag" class="tutorial-step-tag">STEP 1/3</span>
+        <div id="tutorial-copy" class="tutorial-copy">
+          <strong>Drag a notched circle</strong> from the tray onto a glowing grid crosshair.
+        </div>
+      </div>
+    </div>
+
+    <main id="canvas-wrap">
+      <canvas id="studio-canvas"></canvas>
+    </main>
+
+    <div id="sandbox-bar" aria-label="Sandbox Tools">
+      <div id="sandbox-swatches" class="swatch-group"></div>
+      <button id="btn-sb-rotate" class="swiss-btn" title="Rotate Selected (R)">Rotate</button>
+      <button id="btn-sb-preset" class="swiss-btn" title="Load Gestalt Template">Template</button>
+      <button id="btn-sb-clear" class="swiss-btn" title="Clear Canvas">Clear</button>
+      <span id="sandbox-inspector-readout" class="inspector-pill">Place shapes to test laws</span>
+    </div>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop visible" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+    <div class="swiss-modal title-modal">
+      <p class="modal-kicker">Swiss Perceptual Design Studio · 01–06</p>
+      <h1 id="title-heading" class="modal-title">Gestalt Grid Studio</h1>
+      <p class="modal-subtitle">
+        Why does your brain spot a white triangle that isn't drawn, or group dots into rows at a glance?
+        Rearrange minimalist shapes on a precision grid to master the <strong>six Gestalt laws</strong> behind clear logos, maps, and dashboards.
+      </p>
+      <div class="brief-box">
+        <div class="brief-box-label">How to Play</div>
+        <p class="brief-box-text" id="title-controls-copy">
+          Drag shapes from the studio tray onto the alignment grid (or tap a shape, then tap a grid spot). Snap every piece into place to transform visual clutter into instant clarity.
+        </p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-start" class="swiss-btn accent-red btn-grow">Start Studio</button>
+        <button id="btn-title-sandbox" class="swiss-btn">Sandbox Mode</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept & Design Brief Modal -->
+  <div id="brief-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="brief-heading">
+    <div class="swiss-modal">
+      <p id="brief-kicker" class="modal-kicker">Law 01 · Closure</p>
+      <h2 id="brief-heading" class="modal-title">Closure</h2>
+      <p id="brief-plain-def" class="modal-subtitle"></p>
+      <div class="brief-box">
+        <div id="brief-client-label" class="brief-box-label">Design Brief</div>
+        <p id="brief-task-copy" class="brief-box-text"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-brief-go" class="swiss-btn accent-ink btn-grow">Begin Brief</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Puzzle Solved Celebration Modal -->
+  <div id="solve-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="solve-heading">
+    <div class="swiss-modal">
+      <div class="solve-badge">✓ Layout Verified</div>
+      <h2 id="solve-heading" class="modal-title">Closure Unlocked!</h2>
+      <p id="solve-why" class="modal-subtitle"></p>
+      <div class="brief-box">
+        <div class="brief-box-label">Real-World Design Insight</div>
+        <p id="solve-realworld" class="brief-box-text"></p>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-solve-next" class="swiss-btn accent-red btn-grow">Next Brief →</button>
+        <button id="btn-solve-replay" class="swiss-btn">Replay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Studio Level Selector Modal -->
+  <div id="levels-overlay" class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="levels-heading">
+    <div class="swiss-modal">
+      <p class="modal-kicker">Studio Curriculum · 6 Gestalt Laws</p>
+      <h2 id="levels-heading" class="modal-title">Design Briefs</h2>
+      <div id="level-grid" class="level-grid"></div>
+      <div class="swiss-rule"></div>
+      <div class="modal-actions">
+        <button id="btn-open-sandbox" class="swiss-btn accent-sage btn-grow">Open Guided Sandbox</button>
+        <button id="btn-levels-close" class="swiss-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
